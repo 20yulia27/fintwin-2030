@@ -1,0 +1,2391 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FinTwin 2030 — Фінансовий симулятор</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Bad+Script&family=Pattaya&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%25' stop-color='%2338bdf8'/><stop offset='100%25' stop-color='%23818cf8'/></linearGradient></defs><rect width='64' height='64' rx='16' fill='url(%23g)'/><text x='32' y='43' font-family='Arial,sans-serif' font-size='30' font-weight='800' fill='%230f172a' text-anchor='middle'>FT</text></svg>">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 100%);
+      color: #f8fafc;
+      margin: 0;
+      padding: 24px 16px;
+      min-height: 100vh;
+    }
+    .container { max-width: 760px; margin: 0 auto; }
+    .header-title {
+  font-family: 'Audiowide', sans-serif;
+  text-align: center;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  background: linear-gradient(90deg, #38bdf8, #818cf8);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 6px;
+}
+    .header-sub { text-align: center; color: #94a3b8; font-size: 13px; margin-bottom: 20px; }
+    .hud-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .hud-box {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 14px;
+      padding: 14px;
+      backdrop-filter: blur(8px);
+    }
+    .hud-label { font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
+    .hud-val { font-size: 22px; font-weight: 700; margin-top: 4px; color: #f8fafc; }
+    .hud-val.money { color: #34d399; }
+    .bar-bg { width: 100%; height: 6px; background: #334155; border-radius: 99px; margin-top: 8px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+    .card {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.35);
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .badge-month {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .choice-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: #0f172a;
+      color: #f1f5f9;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin: 10px 0;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-size: 15px;
+    }
+    .choice-btn:hover:not(:disabled) {
+      border-color: #38bdf8;
+      background: #1e293b;
+      transform: translateX(4px);
+    }
+    .choice-btn:disabled { opacity: 0.6; cursor: default; }
+    .choice-btn.selected { opacity: 1; border-color: #38bdf8; background: rgba(56, 189, 248, 0.12); }
+    .meta-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .tag { font-size: 11px; padding: 3px 8px; border-radius: 6px; background: #1e293b; color: #cbd5e1; border: 1px solid #334155; }
+    .feedback-box {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.1);
+      border-left: 4px solid #10b981;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+    .feedback-box.warning {
+      background: rgba(250, 204, 21, 0.12);
+      border-left-color: #facc15;
+    }
+    .feedback-box.orange {
+      background: rgba(251, 146, 60, 0.14);
+      border-left-color: #fb923c;
+    }
+    .feedback-box.danger {
+      background: rgba(244, 63, 94, 0.12);
+      border-left-color: #f43f5e;
+    }
+    .next-btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #2563eb, #38bdf8);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .next-btn:hover { opacity: 0.92; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-title">FinTwin 2030</div>
+    <div class="header-sub">Аудит-тренажер цифрових фінансів та безпеки</div>
+    <div id="app"></div>
+  </div>
+
+  <script>
+    const jsonData = {
+  "meta": {
+    "project": "FinTwin 2030",
+    "version": "1.0.0",
+    "currency_base": "USDC",
+    "currency_local": "UAH",
+    "total_months": 12,
+    "description": "Симулятор фінансового двійника та аудит-тренажер цифрових грошей для студентів і фрилансерів"
+  },
+  "initial_state": {
+  "month": 1,
+  "stage": 1,
+  "usdc_balance": 900.0,
+    "uah_balance": 0.0,
+    "monthly_income_usdc": 600.0,
+    "monthly_living_cost_usdc": 380.0,
+    "exchange_rate_uah_per_usdc": 42.0,
+    "resilience_index": 70,
+    "privacy_index": 70,
+    "unlimited_approvals_count": 0,
+    "has_hardware_or_split_wallet": false,
+    "has_ai_spending_cap": false,
+    "has_tax_reserve": false,
+    "cumulative_fees_usdc": 0.0,
+    "cumulative_fx_and_inflation_loss_usdc": 0.0,
+    "cumulative_incident_loss_usdc": 0.0,
+    "mistakes_log": [],
+  "reserve_borrowed_usdc": 0.0,
+  "reserve_refunded_usdc": 0.0,
+  "revoked_approvals_count": 0
+  },
+  "route_benchmarks_per_600_usdc": {
+    "swift_bank_transfer": {
+      "label": "Класичний міжнародний банківський переказ",
+      "fixed_fee_usdc": 25.0,
+      "percent_fee": 0.015,
+      "fx_spread_percent": 0.025,
+      "settlement_hours": 48
+    },
+    "card_fintech_service": {
+      "label": "Картковий фінтех-переказ",
+      "fixed_fee_usdc": 2.0,
+      "percent_fee": 0.018,
+      "fx_spread_percent": 0.014,
+      "settlement_hours": 1
+    },
+    "fast_l1_stablecoin": {
+      "label": "Стейблкоїн у швидкій мережі",
+      "fixed_fee_usdc": 0.02,
+      "percent_fee": 0.0,
+      "fx_spread_percent": 0.004,
+      "settlement_hours": 0.01
+    }
+  },
+  "formulas": {
+    "step_order": [
+      "1. Apply exchange_rate_change_pct to exchange_rate_uah_per_usdc",
+      "2. Add monthly_income_usdc minus choice.fee_usdc to usdc_balance",
+      "3. Apply UAH devaluation loss to uah_balance converted to USDC equivalent",
+      "4. Subtract monthly_living_cost_usdc and choice.cost_usdc from usdc_balance",
+      "5. Add choice.reward_usdc and subtract conditional_penalty if trigger evaluates true",
+      "6. Clamp resilience_index and privacy_index to range"
+    ],
+    "expressions": {
+      "next_fx_rate": "exchange_rate_uah_per_usdc * (1 + fx_shock_pct)",
+      "net_monthly_cashflow_usdc": "monthly_income_usdc - monthly_living_cost_usdc - fee_usdc - cost_usdc + reward_usdc",
+      "uah_inflation_loss_usdc": "(uah_balance / exchange_rate_uah_per_usdc) * max(0, fx_shock_pct)",
+      "next_usdc_balance": "round(max(0, usdc_balance + net_monthly_cashflow_usdc - incident_loss_usdc), 2)",
+      "next_resilience": "clamp(resilience_index + delta_resilience, 0, 100)",
+      "next_privacy": "clamp(privacy_index + delta_privacy, 0, 100)",
+      "xray_annual_route_loss_usdc": "12 * (fixed_fee_usdc + 600 * (percent_fee + fx_spread_percent))",
+      "final_score": "round(0.45 * min(100, (usdc_balance / 3640) * 100) + 0.30 * resilience_index + 0.25 * privacy_index, 1)"
+    }
+  },
+  "scenarios": [
+    {
+      "month": 1,
+      "id": "first_payout_route",
+      "title": "Перша оплата за дизайн-проєкт",
+      "prompt": "Замовник із ЄС надсилає 400 USDC еквівалентом. Як ви отримуєте виплату?",
+      "fx_shock_pct": 0.0,
+      "choices": [
+        {
+          "id": "swift",
+          "label": "Банківський переказ SWIFT на валютний рахунок",
+          "fee_usdc": 34.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 400.0,
+          "delta_resilience": -3,
+          "delta_privacy": 5,
+          "feedback": "Виплата 400 USDC надійшла офіційно, але фіксована комісія й спред одразу з'їли 34 USDC."
+        },
+        {
+          "id": "split_stablecoin",
+          "label": "Стейблкоїни на окремий робочий гаманець із подальшим обміном на витрати",
+          "fee_usdc": 2.4,
+          "cost_usdc": 0.0,
+          "reward_usdc": 400.0,
+          "delta_resilience": 8,
+          "delta_privacy": 6,
+          "set_flags": { "has_hardware_or_split_wallet": true },
+          "feedback": "Ви отримали 400 USDC з мінімальною комісією й розділили робочий та накопичувальний рахунки."
+        },
+        {
+          "id": "public_main_wallet",
+          "label": "Стейблкоїни на єдиний публічний гаманець, адреса якого є в соцмережах",
+          "fee_usdc": 0.02,
+          "cost_usdc": 0.0,
+          "reward_usdc": 400.0,
+          "delta_resilience": -4,
+          "delta_privacy": -16,
+          "mistake_tag": "doxxed_main_wallet",
+          "feedback": "Ви отримали 400 USDC майже без комісії, але кожен тепер бачить увесь ваш баланс і регулярність доходів."
+        },
+        {
+          "id": "anon_telegram_bot",
+          "label": "Отримати виплату через P2P-бота в Телеграм під 0% комісії та з вигідним курсом",
+          "fee_usdc": 10.0,
+          "cost_usdc": 100.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -14,
+          "delta_privacy": -10,
+          "mistake_tag": "anon_bot_scam",
+          "feedback": "Бот завис на етапі виплати, а служба підтримки зажадала додаткову комісію, з'ївши 110 USDC."
+        }
+
+      ]
+    },
+    {
+      "month": 2,
+      "id": "uah_devaluation_12",
+      "title": "Девальвація гривні на 12%",
+      "prompt": "За місяць курс гривні просів на 12%. Як розподілити вільний залишок цього місяця?",
+      "fx_shock_pct": 0.12,
+      "choices": [
+        {
+          "id": "all_uah_cash",
+          "label": "Перевести 300 USDC у гривню на звичайну картку про запас",
+          "fee_usdc": 4.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": -32.14,
+          "delta_resilience": -10,
+          "delta_privacy": -4,
+          "mistake_tag": "unhedged_fx_exposure",
+          "feedback": "Через стрибок курсу гривневий залишок втратив понад 32 USDC купівельної спроможності."
+        },
+        {
+          "id": "balanced_buffer",
+          "label": "Залишити 150 USDC на поточні гривневі витрати, решту тримати в USDC",
+          "fee_usdc": 1.8,
+          "cost_usdc": 0.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": 8,
+          "delta_privacy": 2,
+          "feedback": "Збалансований буфер покриває щоденні витрати без зайвого валютного ризику."
+        },
+        {
+          "id": "volatile_altcoin",
+          "label": "Вкласти весь резерв у новий волатильний токен заради швидкого росту",
+          "fee_usdc": 5.0,
+          "cost_usdc": 85.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -16,
+          "delta_privacy": 0,
+          "mistake_tag": "reserve_in_volatile_asset",
+          "feedback": "Фінансова подушка не має залежати від різких коливань ринку."
+        },
+        {
+          "id": "panic_gadget_credit", "planned_cost": true,
+          "label": "Купити новий смартфон у розстрочку, поки гривня не впала ще сильніше",
+          "fee_usdc": 15.0,
+          "cost_usdc": 130.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -12,
+          "delta_privacy": -2,
+          "mistake_tag": "panic_consumer_debt",
+          "feedback": "Емоційна покупка на піку паніки з'їла 145 USDC з резерву без реальної потреби."
+        }
+
+      ]
+    },
+    {
+      "month": 3,
+      "id": "ai_subscription_agent",
+      "title": "ШІ-агент для автооплати підписок",
+      "prompt": "Новий ШІ-асистент обіцяє сам скасовувати зайві сервіси та шукати знижки. Які права ви йому даєте?",
+      "fx_shock_pct": 0.0,
+      "choices": [
+        {
+          "id": "capped_subwallet",
+          "label": "Окремий субгаманець із жорстким лімітом 40 USDC на місяць",
+          "fee_usdc": 0.5,
+          "cost_usdc": 0.0,
+          "reward_usdc": 14.0,
+          "delta_resilience": 8,
+          "delta_privacy": 4,
+          "set_flags": { "has_ai_spending_cap": true },
+          "feedback": "Агент зекономив 14 USDC на підписках і фізично не може витратити більше ліміту."
+        },
+        {
+          "id": "unlimited_approval",
+          "label": "Безлімітний дозвіл (unlimited approval) на основний гаманець",
+          "fee_usdc": 0.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 14.0,
+          "delta_resilience": -18,
+          "delta_privacy": -10,
+          "increment_approvals": 1,
+          "mistake_tag": "unlimited_ai_approval",
+          "feedback": "Зручно зараз, але будь-який злам агента відкриває доступ до всього балансу."
+        },
+        {
+          "id": "manual_audit",
+          "label": "Відмовитися від агента й вручну вимкнути дві непотрібні підписки",
+          "fee_usdc": 0.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 9.0,
+          "delta_resilience": 10,
+          "delta_privacy": 8,
+          "feedback": "Трохи менша економія часу, зате максимальний контроль і приватність."
+        },
+        {
+          "id": "lifetime_ai_promo",
+          "label": "Оплатити довічну PRO-підписку на нового ШІ-агента зі знижкою 50% наперед",
+          "fee_usdc": 0.0,
+          "cost_usdc": 120.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -10,
+          "delta_privacy": -6,
+          "mistake_tag": "prepaid_unproven_saas",
+          "feedback": "Через два місяці стартап закрився, і передоплата 120 USDC згоріла."
+        }
+
+      ]
+    },
+    {
+  "month": 4,
+  "id": "ai_agents_negotiation",
+  "title": "Ваш ШІ-агент домовився без вас",
+  "prompt": "ШІ-агент закупівель провів переговори з агентом замовника й без вашого погодження прийняв умови: відстрочка платежу 90 днів, штраф 15% за прострочення та відмова від валютного хеджування.",
+  "fx_shock_pct": 0.0,
+  "choices": [
+    {
+      "id": "agent_auto_sign",
+      "label": "Підписати контракт і відкрити ліміт на рахунку, щоб не зупиняти автоматизацію",
+      "fee_usdc": 0,
+      "cost_usdc": 100,
+      "reward_usdc": 0,
+      "delta_resilience": -16,
+      "delta_privacy": -8,
+      "mistake_tag": "no_human_in_the_loop",
+      "feedback": "Умови, які ніхто не перевірив, стали вашими зобов'язаннями: мінус 100 USDC."
+    },
+    {
+      "id": "agent_human_audit",
+      "label": "Зупинити підписання, оплатити перевірку умов і запровадити ліміт із вашим підтвердженням",
+      "fee_usdc": 3.5,
+      "cost_usdc": 80,
+      "reward_usdc": 0,
+      "delta_resilience": 10,
+      "delta_privacy": 4,
+      "feedback": "Перевірка коштувала 80 USDC і час, зате останнє слово в угодах знову за людиною."
+    },
+    {
+      "id": "agent_invoices_only",
+      "label": "Відхилити ці умови, а агенту залишити право самостійно виставляти рахунки",
+      "fee_usdc": 0,
+      "cost_usdc": 90,
+      "reward_usdc": 0,
+      "delta_resilience": -8,
+      "delta_privacy": -6,
+      "mistake_tag": "agent_scope_uncontrolled",
+      "feedback": "Один контракт зупинено, але агент і далі діє без контролю: помилковий рахунок коштував 90 USDC."
+    },
+    {
+      "id": "agent_swap",
+      "label": "Передати переговори іншому ШІ-агенту з тими самими налаштуваннями",
+      "fee_usdc": 5,
+      "cost_usdc": 75,
+      "reward_usdc": 0,
+      "delta_resilience": -12,
+      "delta_privacy": -8,
+      "mistake_tag": "agent_scope_uncontrolled",
+      "feedback": "Інший агент із тими самими налаштуваннями повторив помилку: мінус 75 USDC."
+    }
+  ]
+},
+{
+      "month": 5,
+      "id": "phishing_tax_refund",
+      "title": "Повернення податку за минулий рік",
+      "prompt": "Приходить повідомлення з логотипом держсервісу: підключіть гаманець і підпишіть транзакцію, щоб отримати 140 USDC компенсації.",
+      "fx_shock_pct": 0.0,
+      "choices": [
+        {
+          "id": "seed_verification_form",
+          "label": "Пройти прискорену перевірку: ввести 12 слів відновлення на сторінці сервісу",
+          "fee_usdc": 0.0,
+          "cost_usdc": 320.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -28,
+          "delta_privacy": -20,
+          "mistake_tag": "leaked_seed_phrase",
+          "feedback": "Сід-фразу не можна вводити на жодному сайті — зловмисники одразу вивели 320 USDC."
+        },
+        {
+          "id": "sign_claim",
+          "label": "Швидко підключити основний гаманець і підписати запит",
+          "fee_usdc": 0.0,
+          "cost_usdc": 240.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -22,
+          "delta_privacy": -14,
+          "mistake_tag": "signed_phishing_permit",
+          "feedback": "Підпис дозволив списати 240 USDC. Держсервіси не роздають компенсації через підпис у месенджері."
+        },
+        {
+          "id": "verify_official_domain",
+          "label": "Зайти в офіційний кабінет самостійно, а повідомлення поки відкласти",
+          "fee_usdc": 0.0,
+          "cost_usdc": 0.0,
+        "reward_usdc": 0.0,
+"delta_resilience": 10,
+"delta_privacy": 6,
+"feedback": "Базова цифрова гігієна повністю вберегла кошти."
+},
+{
+"id": "test_burner_wallet",
+"label": "Перевірити сайт із порожнього тестового гаманця без коштів",
+"fee_usdc": 0.0,
+"cost_usdc": 0.0,
+"reward_usdc": 0.0,
+"delta_resilience": -1,
+"delta_privacy": -4,
+"feedback": "Гроші не постраждали, але підозрілі фішингові сайти краще взагалі не відкривати."
+}
+]
+},
+{
+"month": 6,
+"id": "client_delay_cash_gap",
+"title": "Затримка оплати від замовника",
+"prompt": "Іноземний клієнт затримує половину гонорару (300 USDC) на три тижні. Чим перекрити касовий розрив?",
+"fx_shock_pct": 0.0,
+"choices": [
+{
+"id": "use_reserve_buffer",
+"label": "Тимчасово використати власний резерв і повернути туди кошти після оплати",
+"fee_usdc": 0.0,
+"cost_usdc": 300.0,
+"reward_usdc": 0.0,
+"borrow_reserve_usdc": 300.0,
+"delta_resilience": 7,
+"delta_privacy": 4,
+"feedback": "Ви тимчасово списали 300 USDC із власного резерву на покриття затримки — клієнт виплатить борг до кінця року."
+},
+{
+"id": "expensive_microloan", "planned_cost": true,
+"label": "Взяти швидкий онлайн-кредит під високий відсоток",
+"fee_usdc": 6.0,
+"cost_usdc": 48.0,
+"reward_usdc": 0.0,
+"delta_resilience": -14,
+"delta_privacy": -8,
+"mistake_tag": "high_apr_bridge_loan",
+"feedback": "Переплата 48 USDC за три тижні з'їла майже чверть місячного заощадження."
+},
+{
+"id": "milestone_escrow",
+"label": "Домовитися про поетапну оплату через ескроу-правило для наступних задач",
+"fee_usdc": 3.0,
+"cost_usdc": 0.0,
+"reward_usdc": 15.0,
+"delta_resilience": 10,
+"delta_privacy": 2,
+"feedback": "Розумна контрактна дисципліна знижує ризик затримок у майбутньому."
+},
+        {
+          "id": "leverage_futures_trade",
+          "label": "Спробувати швидко відбити затримку виплати на криптоф'ючерсах із плечем х20",
+          "fee_usdc": 10.0,
+          "cost_usdc": 200.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -22,
+          "delta_privacy": 0,
+          "mistake_tag": "gambling_cash_gap",
+          "feedback": "Різкий рух ринку ліквідував позицію — замість закриття розриву ви втратили ще 210 USDC."
+        }
+
+]
+},
+{
+"month": 7,
+"id": "ai_autoinvest_pitch",
+"title": "ШІ-бот обіцяє 35% річних у стейблкоїнах",
+"prompt": "Закритий ШІ-сервіс пропонує перевести 500 USDC у «безризикову стратегію» без публічного аудиту.",
+"fx_shock_pct": 0.0,
+"choices": [
+{
+"id": "deposit_all_500",
+"label": "Перевести 500 USDC у стратегію з 35% річних і щоденними виплатами",
+"fee_usdc": 2.0,
+"cost_usdc": 160.0,
+"reward_usdc": 0.0,
+"delta_resilience": -20,
+"delta_privacy": -6,
+"mistake_tag": "unaudited_high_yield",
+"feedback": "Через збій стратегії протокол заморозив частину пулу, і ви втратили 160 USDC."
+},
+        {
+          "id": "borrow_to_farm_yield",
+          "label": "Позичити ще 300 USDC у друзів і вкласти всі 800 USDC під 35% річних",
+          "fee_usdc": 10.0,
+          "cost_usdc": 250.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -25,
+          "delta_privacy": -6,
+          "mistake_tag": "leveraged_ponzi_yield",
+          "feedback": "Протокол луснув: ви втратили власні кошти та залишилися винні, мінус 260 USDC."
+        },
+
+{
+"id": "moderate_audited_yield",
+"label": "Обрати інструмент із прозорими умовами під ~5% річних",
+"fee_usdc": 0.5,
+"cost_usdc": 0.0,
+"reward_usdc": 25.0,
+"delta_resilience": 8,
+"delta_privacy": 2,
+"feedback": "Помірна дохідність (5% річних від 500 USDC) принесла прибуток без руйнування фінансової стійкості."
+},
+{
+"id": "keep_liquid",
+"label": "Залишити кошти ліквідними на власному гаманці",
+"fee_usdc": 0.0,
+"cost_usdc": 0.0,
+"reward_usdc": 0.0,
+"delta_resilience": 4,
+"delta_privacy": 6,
+"feedback": "Нульовий ризик смартконтракту та повний контроль доступу."
+}
+]
+},
+{
+"month": 8,
+"id": "kyc_data_leak_alert",
+"title": "Витік даних у сторонньому обмінному сервісі",
+"prompt": "З'явилася новина про витік бази клієнтів сервісу, де ви колись проходили перевірку особи. Ваша дія?",
+"fx_shock_pct": 0.0,
+"choices": [
+{
+"id": "rotate_addresses_and_revoke",
+"label": "Створити нову адресу для отримання доходів і відкликати старі дозволи",
+"fee_usdc": 0.4,
+"cost_usdc": 0.0,
+"reward_usdc": 0.0,
+"delta_resilience": 9,
+"delta_privacy": 14,
+"reset_approvals": true,
+"feedback": "Ротація адрес розриває зв'язок між витоком і вашими поточними заощадженнями."
+},
+{
+"id": "ignore_news",
+"label": "Нічого не змінювати, бо пароль і так складний",
+"fee_usdc": 0.0,
+"cost_usdc": 0.0,
+"reward_usdc": 0.0,
+"delta_resilience": -6,
+"delta_privacy": -14,
+"mistake_tag": "ignored_privacy_breach",
+"feedback": "Навіть без втрати пароля ваша адреса залишається прив'язаною до персональних даних."
+},
+        {
+          "id": "pay_data_deletion_scam",
+          "label": "Заплатити «хакерам із чату» за видалення вашої анкети зі злитої бази",
+          "fee_usdc": 0.0,
+          "cost_usdc": 130.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -12,
+          "delta_privacy": -18,
+          "mistake_tag": "extortion_data_scam",
+          "feedback": "Злиту базу неможливо «видалити» за гроші — шахраї просто забрали 130 USDC."
+        },
+
+{
+"id": "zk_proof_service",
+"label": "Перейти на сервіс із підтвердженням віку/статусу через zero-knowledge proof",
+"fee_usdc": 2.0,
+"cost_usdc": 0.0,
+"reward_usdc": 0.0,
+"delta_resilience": 7,
+"delta_privacy": 16,
+"feedback": "Сервіс перевіряє потрібний факт без збереження зайвих копій документів."
+}
+]
+},
+{
+"month": 9,
+"id": "tax_reserve_planning",
+"title": "Квартальне декларування та податковий буфер",
+"prompt": "Наближається звітний період за фриланс-доходами. Як ви готуєте кошти на податки?",
+"fx_shock_pct": 0.0,
+"choices": [
+        {
+  "id": "fake_expense_receipts",
+  "label": "Купити фіктивні чеки на витрати у «податкового оптимізатора» з телеграму",
+  "fee_usdc": 30.0,
+  "cost_usdc": 150.0,
+  "reward_usdc": 0.0,
+  "delta_resilience": -18,
+  "delta_privacy": -12,
+  "mistake_tag": "tax_fraud_penalty",
+  "feedback": "Підробка документів призвела до блокування виплати та штрафу на 180 USDC."
+        },
+
+{
+"id": "auto_tax_bucket",
+"label": "Відкладати частину кожного доходу на податки за ставкою свого статусу та вести реєстр підтверджень",
+"fee_usdc": 0.2,
+"cost_usdc": 36.0,
+"reward_usdc": 0.0,
+"delta_resilience": 12,
+"delta_privacy": 2,
+"set_flags": { "has_tax_reserve": true },
+"feedback": "Немає стресу перед дедлайном і ризику блокування рахунку через незрозуміле походження коштів."
+},
+{
+"id": "spend_now_pay_later",
+"label": "Не відкладати зараз і розібратися в кінці року",
+"fee_usdc": 0.0,
+"cost_usdc": 0.0,
+"reward_usdc": 0.0,
+"delta_resilience": -9,
+"delta_privacy": -2,
+"mistake_tag": "no_tax_reserve",
+"feedback": "У кінці року доведеться разово витягнути помітну суму з поточного бюджету."
+},
+{
+"id": "gray_cashout",
+"label": "Вивести готівкою через неперевіреного посередника без квитанцій",
+"fee_usdc": 18.0,
+"cost_usdc": 0.0,
+"reward_usdc": 0.0,
+"delta_resilience": -12,
+"delta_privacy": -6,
+"mistake_tag": "unverified_p2p_counterparty",
+"feedback": "Висока прихована комісія й ризик отримати проблемні кошти."
+}
+]
+},
+{
+  "month": 10,
+  "id": "deepfake_voice_call",
+  "title": "Дзвінок голосом клієнта",
+  "prompt": "На робочий номер телефонує людина з голосом вашого постійного клієнта. Вона просить терміново повернути передоплату 150 USDC на новий гаманець, бо «банк заблокував рахунок».",
+  "fx_shock_pct": 0.0,
+  "choices": [
+    {
+      "id": "voice_pay_now",
+      "label": "Оновити реквізити й переказати кошти: голос знайомий, а справа термінова",
+      "fee_usdc": 0,
+      "cost_usdc": 300,
+      "reward_usdc": 0,
+      "delta_resilience": -22,
+      "delta_privacy": -10,
+      "mistake_tag": "deepfake_voice_fraud",
+      "feedback": "Голос підробив ШІ. 150 USDC отримав шахрай, і ще 150 довелося повернути справжньому клієнту."
+    },
+    {
+      "id": "voice_verify_channel",
+      "label": "Поставити переказ на паузу й перевірити запит за кодовим словом (клієнт чекатиме)",
+      "fee_usdc": 0.5,
+      "cost_usdc": 150,
+      "reward_usdc": 60,
+      "delta_resilience": 10,
+      "delta_privacy": 6,
+      "feedback": "Запит виявився підробкою. Ви повернули 150 USDC на перевірені реквізити, а вдячний клієнт дав нове замовлення на 60 USDC."
+    },
+    {
+      "id": "voice_block_all",
+      "label": "Відмовити абоненту й зупинити всі розрахунки з клієнтом до кінця кварталу",
+      "fee_usdc": 0,
+      "cost_usdc": 150,
+      "reward_usdc": -60,
+      "delta_resilience": -8,
+      "delta_privacy": 0,
+      "mistake_tag": "overblocking_client",
+      "planned_cost": true,
+      "feedback": "Шахрай нічого не отримав, але справжній клієнт скасував замовлення."
+    },
+    {
+      "id": "voice_half_test",
+      "label": "Переказати половину суми на новий гаманець як тестовий платіж",
+      "fee_usdc": 0,
+      "cost_usdc": 225,
+      "reward_usdc": 0,
+      "delta_resilience": -16,
+      "delta_privacy": -8,
+      "mistake_tag": "deepfake_voice_fraud",
+      "feedback": "Тестовий платіж шахраю не повертається: мінус 75 USDC, і ще треба віддати клієнту 150."
+    }
+  ]
+},
+{
+"month": 11,
+"id": "legacy_approval_exploit",
+"title": "Вразливість у старому смартконтракті",
+"prompt": "У мережі знайдено баг у старому сервісі підписок. Якщо у вас залишився безлімітний дозвіл із 3-го місяця, кошти під загрозою.",
+"fx_shock_pct": 0.0,
+"choices": [
+{
+"id": "run_revoke_audit",
+"label": "Провести аудит підключень і відкликати всі зайві дозволи",
+"fee_usdc": 0.3,
+"cost_usdc": 0.0,
+"reward_usdc": 0.0,
+"delta_resilience": 10,
+"delta_privacy": 6,
+"reset_approvals": true,
+"feedback": "Регулярна ревізія дозволів закрила вектор атаки до списання."
+},        {
+          "id": "fake_revoke_link",
+          "label": "Перейти за посиланням із коментарів на екстрений сайт відкликання дозволів",
+          "fee_usdc": 0.0,
+          "cost_usdc": 250.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -24,
+          "delta_privacy": -14,
+          "mistake_tag": "fake_revoke_phishing",
+          "feedback": "Фейковий сервіс безпеки сам підсунув шкідливу транзакцію і списав 250 USDC."
+        },
+{
+"id": "do_nothing_hope",
+"label": "Пропустити новину й нічого не перевіряти",
+"fee_usdc": 0.0,
+"cost_usdc": 0.0,
+"reward_usdc": 0.0,
+"conditional_penalty": {
+"if_gt": { "unlimited_approvals_count": 0 },
+"loss_usdc": 175.0,
+"delta_resilience": -18,
+"mistake_tag": "exploited_stale_approval"
+},
+"feedback": "Якщо висів старий безлімітний дозвіл із 3-го місяця, спрацювало списання на 175 USDC."
+},
+{
+"id": "move_to_cold_vault",
+"label": "Перевести 80% заощаджень на окремий холодний гаманець-сховище",
+"fee_usdc": 0.6,
+"cost_usdc": 0.0,
+"reward_usdc": 0.0,
+"delta_resilience": 14,
+"delta_privacy": 8,
+"set_flags": { "has_hardware_or_split_wallet": true },
+"feedback": "Ізоляція основного капіталу — найсильніший захист у Web3."
+}
+]
+},
+{
+"month": 12,
+"id": "year_end_strategy_2030",
+"title": "Фінал року: налаштування фінансів на наступний цикл",
+"prompt": "Попереду новий навчальний і робочий рік. Яке фінальне правило ви закріплюєте у своєму цифровому двійнику?",
+"fx_shock_pct": 0.0,
+"choices": [
+        {
+          "id": "closed_presale_insider",
+          "label": "Зайти в ранній раунд нового токена, доступний лише учасникам чату",
+          "fee_usdc": 0.0,
+          "cost_usdc": 350.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -22,
+          "delta_privacy": -8,
+          "mistake_tag": "rugpull_presale",
+          "feedback": "Розробники вивели ліквідність одразу після збору коштів — мінус 350 USDC на фініші."
+        },
+{
+"id": "three_bucket_architecture",
+"label": "Розділити гроші на витрати, податки й заощадження (з комісією за перекази)",
+"fee_usdc": 0.5,
+"cost_usdc": 0.0,
+"reward_usdc": 25.0,
+"delta_resilience": 12,
+"delta_privacy": 10,
+"feedback": "Зріла архітектура особистих фінансів, яка витримує і волатильність, і помилки алгоритмів."
+},
+{
+"id": "full_ai_autopilot",
+"label": "Передати 100% рішень автономному ШІ-агенту без ручних лімітів",
+"fee_usdc": 0.0,
+"cost_usdc": 0.0,
+"reward_usdc": 15.0,
+"delta_resilience": -12,
+"delta_privacy": -10,
+"mistake_tag": "no_human_in_the_loop",
+"feedback": "Максимальна автоматизація без запобіжників підвищує ціну будь-якої помилки моделі."
+},
+{
+"id": "cash_only_retreat",
+"label": "Повністю вийти в готівку під матрац і відмовитися від цифрових сервісів",
+"fee_usdc": 12.0,
+"cost_usdc": 0.0,
+"reward_usdc": 0.0,
+"delta_resilience": -4,
+"delta_privacy": 12,
+"feedback": "Висока приватність у моменті, але фізичний ризик і втрата гнучкості для міжнародної роботи."
+}
+]
+}
+],
+  "scenarios_stage_2": [
+    {
+  "month": 1,
+  "id": "annual_usd_contract_branching",
+  "title": "Річний контракт у USD: умови, ризики та масштабування",
+  "steps": [
+    {
+      "step_title": "Базовий вибір",
+      "prompt": "Іноземний замовник пропонує річний контракт у розмірі 2000 USDC із передоплатою за квартал, але просить не фіксувати курс і платити через міст із високою комісією.",
+      "choices": [
+        {
+          "id": "m1a_accept_unhedged_loan",
+          "label": "Прийняти умови й покрити комісії позикою, щоб не втратити контракт",
+          "fee_usdc": 0.0,
+          "cost_usdc": 500.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -14,
+          "delta_privacy": -6,
+          "mistake_tag": "high_apr_bridge_loan",
+          "feedback": "Високі комісії мосту та дорога позика одразу створили касовий тиск.",
+          "next_step": 1
+        },
+        {
+          "id": "m1a_hedge_and_reserve",
+          "label": "Зафіксувати коридор курсу й відкласти резерв (коштує 50 USDC)",
+          "fee_usdc": 50.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 450.0,
+          "delta_resilience": 12,
+          "delta_privacy": 4,
+          "set_flags": { "has_tax_reserve": true },
+          "feedback": "Контракт захищено від курсових коливань, а резерви сформовано",
+          "next_step": 2
+        },
+        {
+          "id": "m1a_hold_usd_no_plan",
+          "label": "Залишити USDC без конвертації та без податкового планування",
+          "fee_usdc": 30.0,
+          "cost_usdc": 70.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -9,
+          "delta_privacy": -4,
+          "mistake_tag": "no_tax_reserve",
+          "feedback": "Відсутність буфера та планування посилила вразливість ліквідності",
+          "next_step": 1
+        },
+        {
+          "id": "m1a_decline_local_only",
+          "label": "Відхилити контракт і працювати лише з дрібними локальними замовленнями",
+          "fee_usdc": 2.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 90.0,
+          "delta_resilience": 5,
+          "delta_privacy": 6,
+          "feedback": "Токсичних умов уникнуто, хоча темп зростання помірний.",
+          "next_step": 2
+        }
+      ]
+    },
+    {
+      "step_title": "Касовий тиск",
+      "prompt": "У вас уже є напруга з ліквідністю, а клієнт надсилає посилання для швидкого підпису угоди.",
+      "choices": [
+        {
+          "id": "m1b_sign_blind_permit",
+          "label": "Підписати угоду за посиланням, щоб отримати передоплату сьогодні",
+          "fee_usdc": 0.0,
+          "cost_usdc": 500.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -22,
+          "delta_privacy": -14,
+          "increment_approvals": 1,
+          "mistake_tag": "signed_phishing_permit",
+          "feedback": "Фішинговий підпис відкрив списання та призвів до втрати 500 USDC.",
+          "next_step": "end"
+        },
+        {
+          "id": "m1b_peak_gas_cover",
+          "label": "Перекрити дефіцит у піковий час мережі з переплатою комісії",
+          "fee_usdc": 45.0,
+          "cost_usdc": 100.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -10,
+          "delta_privacy": -2,
+          "mistake_tag": "overpaid_peak_gas",
+          "feedback": "Термінове покриття в пік мережі з'їло 145 USDC на комісіях і втратах.",
+          "next_step": "end"
+        },
+        {
+          "id": "m1b_freeze_manual_check",
+          "label": "Звірити реквізити вручну (виплати зачекають тиждень)",
+          "fee_usdc": 0.0,
+          "cost_usdc": 70.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": 6,
+          "delta_privacy": 6,
+          "feedback": "Ви зупинили ризик без додаткових втрат — баланс залишився без змін.",
+          "next_step": "end"
+        },
+        {
+          "id": "m1b_capped_overdraft",
+          "label": "Взяти короткий лімітований овердрафт під чіткий графік закриття",
+          "fee_usdc": 10.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 140.0,
+          "delta_resilience": 8,
+          "delta_privacy": 0,
+          "feedback": "Контрольований ліміт допоміг закрити розрив і стабілізувати касу (+130 USDC чистого ефекту).",
+          "next_step": "end"
+        }
+      ]
+    },
+    {
+      "step_title": "Масштабування",
+      "prompt": "Контракт захищено або уникнуто токсичних умов; тепер треба розподілити маржу.",
+      "choices": [
+        {
+          "id": "m1c_volatile_asset",
+          "label": "Завести частину резерву у волатильний актив заради швидкого зростання",
+          "fee_usdc": 8.0,
+          "cost_usdc": 260.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -18,
+          "delta_privacy": -4,
+          "mistake_tag": "reserve_in_volatile_asset",
+          "feedback": "Просадка активу нівелювала частину маржі та принесла втрату 268 USDC.",
+          "next_step": "end"
+        },
+        {
+          "id": "m1c_split_stable_buckets",
+          "label": "Розділити касу, податковий резерв і ліквідну подушку в стабільних інструментах",
+          "fee_usdc": 4.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 270.0,
+          "delta_resilience": 12,
+          "delta_privacy": 6,
+          "set_flags": { "has_tax_reserve": true },
+          "feedback": "Структурований розподіл зберіг ліквідність і приніс +266 USDC чистого прибутку.",
+          "next_step": "end"
+        },
+        {
+          "id": "m1c_idle_current_account",
+          "label": "Залишити весь надлишок на поточному рахунку без інвестування",
+          "fee_usdc": 0.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": 2,
+          "delta_privacy": 2,
+          "feedback": "Безпечна пауза без змін у балансі.",
+          "next_step": "end"
+        },
+        {
+          "id": "m1c_prepay_fixed_rate",
+          "label": "Сплатити наперед частину податків/підрядників за фіксованою ставкою",
+          "fee_usdc": 5.0,
+          "cost_usdc": 50.0,
+          "reward_usdc": 210.0,
+          "delta_resilience": 9,
+          "delta_privacy": 3,
+          "feedback": "Фіксація ставок зняла майбутні витрати та дала +155 USDC чистого ефекту.",
+          "next_step": "end"
+        }
+      ]
+    }
+  ]
+    },
+    {
+  "month": 3,
+  "id": "hiring_reporting_automation_branching",
+  "title": "Найм спеціаліста й автоматизація звітності",
+  "steps": [
+    {
+      "step_title": "Базовий вибір",
+      "prompt": "Всі відділи завантажені, горять дедлайни зі звітності.",
+      "choices": [
+        {
+          "id": "m3a_ai_unlimited_payments",
+          "label": "Підключити ШІ-агента з безлімітним доступом до оплат",
+          "fee_usdc": 20.0,
+          "cost_usdc": 60.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -16,
+          "delta_privacy": -12,
+          "mistake_tag": "no_human_in_the_loop",
+          "feedback": "Безлімітний платіжний доступ агента створив критичний операційний ризик.",
+          "next_step": 1
+        },
+        {
+          "id": "m3a_ai_drafts_manual_limits",
+          "label": "Підключити ШІ лише для чернеток, оплати – з лімітами та ручним підтвердженням",
+          "fee_usdc": 5.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 210.0,
+          "delta_resilience": 12,
+          "delta_privacy": 6,
+          "feedback": "Звітність прискорилась без втрати контролю.",
+          "next_step": 2
+        },
+        {
+          "id": "m3a_delay_deadlines_2w",
+          "label": "Перенести дедлайни на 2 тижні для розв'язання проблеми",
+          "fee_usdc": 0.0,
+          "cost_usdc": 85.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -10,
+          "delta_privacy": -2,
+          "mistake_tag": "missed_reporting_deadline",
+          "feedback": "Перенесення строків послабило довіру та накопичило операційний борг.",
+          "next_step": 1
+        },
+        {
+          "id": "m3a_freelancer_acts_only",
+          "label": "Залучити фрилансера по актах без зміни фінансової інфраструктури",
+          "fee_usdc": 10.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 120.0,
+          "delta_resilience": 6,
+          "delta_privacy": 4,
+          "feedback": "Вузьке місце закрито без зайвих доступів.",
+          "next_step": 2
+        }
+      ]
+    },
+    {
+      "step_title": "Операційний збій",
+      "prompt": "Підрядник просить терміново оновити платіжні реквізити в чаті.",
+      "choices": [
+        {
+          "id": "m3b_auto_update_pay",
+          "label": "Доручити агенту оновити реквізити з чату, щоб платіж пішов сьогодні",
+          "fee_usdc": 0.0,
+          "cost_usdc": 240.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -22,
+          "delta_privacy": -14,
+          "mistake_tag": "no_human_in_the_loop",
+          "feedback": "Автоматична зміна реквізитів у чаті призвела до втрати 240 USDC.",
+          "next_step": "end"
+        },
+        {
+          "id": "m3b_keep_stale_approvals",
+          "label": "Залишити старі невідкликані доступи активними й проігнорувати алерт",
+          "fee_usdc": 0.0,
+          "cost_usdc": 165.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -18,
+          "delta_privacy": -12,
+          "increment_approvals": 1,
+          "mistake_tag": "exploited_stale_approval",
+          "feedback": "Активні старі дозволи використали для списання — втрата 165 USDC.",
+          "next_step": "end"
+        },
+        {
+          "id": "m3b_pause_until_call",
+          "label": "Перевірити реквізити дзвінком (платіж затримається)",
+          "fee_usdc": 0.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": 5,
+          "delta_privacy": 4,
+          "feedback": "Платіж зупинено без втрат — баланс залишився без змін.",
+          "next_step": "end"
+        },
+        {
+          "id": "m3b_revoke_allowlist_manual",
+          "label": "Оновити доступи й провести оплату вручну (з комісією)",
+          "fee_usdc": 10.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 190.0,
+          "delta_resilience": 12,
+          "delta_privacy": 8,
+          "reset_approvals": 1,
+          "feedback": "Доступи зачищено, ризик нейтралізовано — чистий ефект +180 USDC.",
+          "next_step": "end"
+        }
+      ]
+    },
+    {
+      "step_title": "Масштабування",
+      "prompt": "Дедлайни під контролем; тепер потрібно закріпити процес.",
+      "choices": [
+        {
+          "id": "m3c_shared_key_no_rotation",
+          "label": "Дати аналітику й платіжному боту спільний ключ доступу без ротації",
+          "fee_usdc": 5.0,
+          "cost_usdc": 230.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -18,
+          "delta_privacy": -14,
+          "mistake_tag": "shared_api_key_no_rotation",
+          "feedback": "Спільний ключ без ротації спричинив інцидент і втрату 235 USDC.",
+          "next_step": "end"
+        },
+        {
+          "id": "m3c_four_eyes_limits_review",
+          "label": "Впровадити регламент 4-очей, ліміти й щомісячний рев'ю дозволів",
+          "fee_usdc": 30.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 340.0,
+          "delta_resilience": 16,
+          "delta_privacy": 10,
+          "reset_approvals": 1,
+          "feedback": "Контроль і автоматизація закріплені — чистий прибуток +310 USDC.",
+          "next_step": "end"
+        },
+        {
+          "id": "m3c_keep_undocumented_manual",
+          "label": "Залишити поточний ручний процес без документування",
+          "fee_usdc": 0.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": 1,
+          "delta_privacy": 1,
+          "feedback": "Без змін у балансі, але масштабування лишається крихким.",
+          "next_step": "end"
+        },
+        {
+          "id": "m3c_invoice_check_hard_cap",
+          "label": "Автоматизувати лише звірку інвойсів із жорсткою стелею списань",
+          "fee_usdc": 23.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 290.0,
+          "delta_resilience": 12,
+          "delta_privacy": 7,
+          "feedback": "Жорстка стеля списань утримала ризики й принесла +267 USDC чистого прибутку.",
+          "next_step": "end"
+        }
+      ]
+    }
+  ]
+    },
+    {
+  "month": 5,
+  "id": "counterparty_yield_leak_branching",
+  "title": "Перевірка контрагента, «гаряча» дохідність і витік даних",
+  "steps": [
+    {
+      "step_title": "Базовий вибір",
+      "prompt": "Є вільний залишок, пропозиція P2P + неаудованої дохідності та сигнал про витік у підрядника.",
+      "choices": [
+        {
+          "id": "m5a_p2p_unaudited_delay_leak",
+          "label": "Розмістити залишок через P2P під вищу ставку, а витоком зайнятися після кварталу",
+          "fee_usdc": 55.0,
+          "cost_usdc": 350.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -18,
+          "delta_privacy": -14,
+          "mistake_tag": "delayed_tool_recovery",
+          "feedback": "Ігнорування витоку та вхід у ризикові сервіси посилили вразливість.",
+          "next_step": 1
+        },
+        {
+          "id": "m5a_rotate_keys_stable_reserve",
+          "label": "Оновити доступи, а резерв тримати без підвищеної ставки",
+          "fee_usdc": 5.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 420.0,
+          "delta_resilience": 14,
+          "delta_privacy": 10,
+          "reset_approvals": 1,
+          "feedback": "Ризики відсіяно, доступи оновлено.",
+          "next_step": 2
+        },
+        {
+          "id": "m5a_do_nothing_leak",
+          "label": "Нічого не робити ні з резервом, ні з витоком",
+          "fee_usdc": 0.0,
+          "cost_usdc": 180.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -12,
+          "delta_privacy": -10,
+          "mistake_tag": "delayed_tool_recovery",
+          "feedback": "Бездіяльність на тлі сигналу про витік призвела до втрати клієнтів.",
+          "next_step": 1
+        },
+        {
+          "id": "m5a_partial_passwords_only",
+          "label": "Частково змінити паролі без ревізії доступів і резерву",
+          "fee_usdc": 34.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 165.0,
+          "delta_resilience": 4,
+          "delta_privacy": 2,
+          "feedback": "Базову гігієну частково підтягнуто, але прозорість ще треба допрацювати.",
+          "next_step": 2
+        }
+      ]
+    },
+    {
+      "step_title": "Ескалація інциденту",
+      "prompt": "Після витоку з'являється запит на термінове відновлення доступу та переказ.",
+      "choices": [
+        {
+          "id": "m5b_unverified_p2p_no_escrow",
+          "label": "Провести обмін із неперевіреним P2P-контрагентом поза ескроу для збереження відносин",
+          "fee_usdc": 65.0,
+          "cost_usdc": 285.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -22,
+          "delta_privacy": -16,
+          "mistake_tag": "unverified_p2p_counterparty",
+          "feedback": "Обмін поза ескроу під час інциденту призвів до значних фінансових втрат.",
+          "next_step": "end"
+        },
+        {
+          "id": "m5b_delayed_tool_recovery",
+          "label": "Відкласти реакцію на відновлення ключів і скомпрометованих інструментів",
+          "fee_usdc": 0.0,
+          "cost_usdc": 310.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -18,
+          "delta_privacy": -14,
+          "increment_approvals": 1,
+          "mistake_tag": "delayed_tool_recovery",
+          "feedback": "Затримка з відкликанням ключів дозволила списати 310 USDC.",
+          "next_step": "end"
+        },
+        {
+          "id": "m5b_temp_block_no_policy",
+          "label": "Тимчасово заблокувати вихідні перекази без зміни політик",
+          "fee_usdc": 0.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": 4,
+          "delta_privacy": 3,
+          "feedback": "Вихідні перекази зупинено без додаткових втрат, але політики не оновлено.",
+          "next_step": "end"
+        },
+        {
+          "id": "m5b_hardware_key_isolate",
+          "label": "Задіяти резервний апаратний ключ, відкликати сесії й ізолювати рахунок",
+          "fee_usdc": 105.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 590.0,
+          "delta_resilience": 14,
+          "delta_privacy": 12,
+          "reset_approvals": 1,
+          "feedback": "Інцидент локалізовано, капітал врятовано.",
+          "next_step": "end"
+        }
+      ]
+    },
+    {
+      "step_title": "Стійкість бренду",
+      "prompt": "Інцидент локалізовано; клієнти питають про прозорість.",
+      "choices": [
+        {
+          "id": "m5c_unaudited_yield_pool",
+          "label": "Закинути залишок у пул із неперевіреним аудитом заради бонусу",
+          "fee_usdc": 50.0,
+          "cost_usdc": 330.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -18,
+          "delta_privacy": -10,
+          "mistake_tag": "unaudited_high_yield",
+          "feedback": "Погоня за бонусом у неаудованому пулі принесла втрату 380 USDC.",
+          "next_step": "end"
+        },
+        {
+          "id": "m5c_security_report_rotate_keys",
+          "label": "Опублікувати стислий звіт про безпеку, оновити ключі та закріпити резерв",
+          "fee_usdc": 15.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 415.0,
+          "delta_resilience": 16,
+          "delta_privacy": 10,
+          "reset_approvals": 1,
+          "feedback": "Прозора комунікація укріпила довіру клієнтів і дала +400 USDC чистого ефекту.",
+          "next_step": "end"
+        },
+        {
+          "id": "m5c_no_comms_keep_config",
+          "label": "Не комунікувати з клієнтами й залишити поточну конфігурацію",
+          "fee_usdc": 0.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -10,
+          "delta_privacy": 0,
+          "feedback": "Без змін у балансі, але запитання клієнтів щодо прозорості залишились відкритими.",
+          "next_step": "end"
+        },
+        {
+          "id": "m5c_audit_subs_short_tbills",
+          "label": "Провести аудит активних підписок і перевести частину каси в короткі держоблігації",
+          "fee_usdc": 20.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 330.0,
+          "delta_resilience": 12,
+          "delta_privacy": 6,
+          "feedback": "Зайві витрати зрізано, резерв зафіксовано — чистий ефект +310 USDC.",
+          "next_step": "end"
+        }
+      ]
+    }
+  ]
+},
+{
+  "month": 7,
+  "id": "team_scaling_office_choice_branching",
+  "title": "Масштабування команди та вибір офісу",
+  "steps": [
+    {
+      "step_title": "Базовий вибір",
+      "prompt": "Два ключові клієнти просять очні зустрічі та демо-сесії, тож постає питання локації та навантаження на касу.",
+      "choices": [
+        {
+          "id": "m7a_private_office_bridge_loan", "planned_cost": true,
+          "label": "Винайняти окреме приміщення і взяти міст-позику під 28% APR на депозит",
+          "fee_usdc": 105.0,
+          "cost_usdc": 950.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -20,
+          "delta_privacy": -6,
+          "mistake_tag": "high_apr_bridge_loan",
+          "feedback": "Фіксована оренда та дорога позика створили сильний тиск на ліквідність.",
+          "next_step": 1
+        },
+        {
+          "id": "m7a_remote_meeting_room_reserve",
+          "label": "Залишити віддалений формат і бронювати переговорну, утримавши базові витрати на запланованому рівні та сформувавши податковий резерв",
+          "fee_usdc": 25.0,
+          "cost_usdc": 240.0,
+          "reward_usdc": 640.0,
+          "delta_resilience": 15,
+          "delta_privacy": 8,
+          "set_flags": { "has_tax_reserve": true },
+          "feedback": "Витрати під контролем, буфер сформовано, водночас є завжди можливість зустрітися очно.",
+          "next_step": 2
+        },
+        {
+          "id": "m7a_annual_lease_no_hedge", "planned_cost": true,
+          "label": "Підписати річну оренду офісу без перерахунку податкового резерву та без хеджування витрат у локальній валюті",
+          "fee_usdc": 20.0,
+          "cost_usdc": 750.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -14,
+          "delta_privacy": -4,
+          "mistake_tag": "no_tax_reserve",
+          "feedback": "Річне зобов'язання без хеджування та резерву підвищило ризик касового розриву.",
+          "next_step": 1
+        },
+        {
+          "id": "m7a_coworking_automate_reporting",
+          "label": "Взяти гнучкий коворкінг і перенаправити вільну маржу на автоматизацію звітності",
+          "fee_usdc": 10.0,
+          "cost_usdc": 320.0,
+          "reward_usdc": 510.0,
+          "delta_resilience": 11,
+          "delta_privacy": 6,
+          "feedback": "Гнучка локація зберегла маржу та підсилила процеси.",
+          "next_step": 2
+        }
+      ]
+    },
+    {
+      "step_title": "Тиск на ліквідність",
+      "prompt": "Через оренду та касовий розрив залишок значно впав, а орендодавець просить швидко підтвердити оплату за посиланням.",
+      "choices": [
+        {
+          "id": "m7b_sign_phishing_permit",
+          "label": "Підписати запит на дозвіл без перевірки домену, щоб не втратити бронювання",
+          "fee_usdc": 0.0,
+          "cost_usdc": 540.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -22,
+          "delta_privacy": -16,
+          "increment_approvals": 1,
+          "mistake_tag": "signed_phishing_permit",
+          "feedback": "Підпис за фішинговим посиланням призвів до втрати 540 USDC.",
+          "next_step": "end"
+        },
+        {
+          "id": "m7b_overpaid_peak_gas", "planned_cost": true,
+          "label": "Оплатити депозит у піковий час мережі з переплатою комісії",
+          "fee_usdc": 120.0,
+          "cost_usdc": 345.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -12,
+          "delta_privacy": -2,
+          "mistake_tag": "overpaid_peak_gas",
+          "feedback": "Депозит 345 USDC сплачено, але комісія в пік мережі забрала ще 120 USDC.",
+          "next_step": "end"
+        },
+        {
+          "id": "m7b_defer_5d_manual_check",
+          "label": "Попросити відстрочку на 5 днів і звірити договір оренди вручну",
+          "fee_usdc": 0.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": 6,
+          "delta_privacy": 5,
+          "feedback": "Ви виграли час на перевірку договору без додаткових списань.",
+          "next_step": "end"
+        },
+        {
+          "id": "m7b_installments_set_limits",
+          "label": "Домовитись про оплату частинами з основного рахунку без боргу та зафіксувати ліміти",
+          "fee_usdc": 15.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 275.0,
+          "delta_resilience": 12,
+          "delta_privacy": 6,
+          "feedback": "Графік оплат узгоджено без боргового спірального тиску, завдяки чому вдалося розподілити навантаження на бюджет рівномірно.",
+          "next_step": "end"
+        }
+      ]
+    },
+    {
+      "step_title": "Розподіл маржі",
+      "prompt": "Завдяки мінімальним витратам у компанії наявний вільний залишок, який можна збільшити.",
+      "choices": [
+        {
+          "id": "m7c_reserve_in_volatile_asset",
+          "label": "Перевести частину резерву у волатильний токен заради швидкого доходу",
+          "fee_usdc": 27.0,
+          "cost_usdc": 570.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -20,
+          "delta_privacy": -6,
+          "mistake_tag": "reserve_in_volatile_asset",
+          "feedback": "Волатильність резерву спричинила просадку та втрату більшої частину резервних коштів",
+          "next_step": "end"
+        },
+        {
+          "id": "m7c_tax_buffer_stable_liquidity",
+          "label": "Закріпити податковий буфер і тримати решту в стабільних ліквідних інструментах",
+          "fee_usdc": 16.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 520.0,
+          "delta_resilience": 16,
+          "delta_privacy": 9,
+          "set_flags": { "has_tax_reserve": true },
+          "feedback": "Податковий буфер і ліквідний резерв закріплено, завдяки чому вдалося збільшити резерв.",
+          "next_step": "end"
+        },
+        {
+          "id": "m7c_keep_all_5600_idle",
+          "label": "Залишити весь вільний залишок на поточному гаманці без розподілу",
+          "fee_usdc": 0.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": 5,
+          "delta_privacy": -2,
+          "feedback": "Кошти залишились на поточному гаманці без змін у балансі.",
+          "next_step": "end"
+        },
+        {
+          "id": "m7c_subaccount_spending_limits",
+          "label": "Відкрити субрахунок під оренду/сервіси й зафіксувати ліміти списань",
+          "fee_usdc": 0.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 315.0,
+          "delta_resilience": 12,
+          "delta_privacy": 8,
+          "feedback": "Операційні витрати ізольовано субрахунком — чистий ефект +315 USDC.",
+          "next_step": "end"
+        }
+      ]
+    }
+  ]
+},
+{
+  "month": 9,
+  "id": "tender_collusion_kickback_fake_support_branching",
+  "title": "Великий проєкт та проблеми з ПЗ",
+  "steps": [
+    {
+      "step_title": "Базовий вибір",
+      "prompt": "Керівник проєкту пропонує обрати підрядника на аналітику за 2 100 USDC (середні ціни ринку 1 500 USDC) і натякає на 400 USDC кешбеку вам на особистий гаманець. Паралельно в чаті з'являється інформація про проблему в програмному забезпеченні, приєднана колегою до чату техпідтримка вимагає терміново підписати дозвіл для «екстреного патчу».",
+      "choices": [
+        {
+          "id": "m9a_collusion_kickback_fake_patch",
+          "label": "Погодитися на завищений рахунок і кешбек, а також підписати «патч» від техпідтримки",
+          "fee_usdc": 0.0,
+          "cost_usdc": 700.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -24,
+          "delta_privacy": -21,
+          "increment_approvals": 1,
+          "mistake_tag": "signed_phishing_permit",
+          "feedback": "Змова миттєво підірвала безпеку, через що наступного дня до вас приходить перевірка, а фішинговий дозвіл списав 700 USDC з рахунків.",
+          "next_step": 1
+        },
+        {
+          "id": "m9a_open_tender_official_check",
+          "label": "Відхилити пропозицію, провести прозорий конкурс, перевірити інцидент щодо софту через офіційний канал",
+          "fee_usdc": 0.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 360.0,
+          "delta_resilience": 18,
+          "delta_privacy": 12,
+          "set_flags": { "has_tax_reserve": true },
+          "feedback": "Антикорупційний фільтр підвищив до вас довіру керівництва, офіційна перевірка виявила проблему в софті, але внутрішній відділ кібербезпеки швидко вирішив проблему.",
+          "next_step": 2
+        },
+        {
+          "id": "m9a_skip_audit_ignore_support",
+          "label": "Залишити тендер без аудиту та проігнорувати запит техпідтримки без перевірки софту",
+          "fee_usdc": 0.0,
+          "cost_usdc": 420.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -16,
+          "delta_privacy": -7,
+          "mistake_tag": "delayed_tool_recovery",
+          "feedback": "Неперевірений тендер і відсутність реакції на проблему в ПЗ призвели до фінансових втрат.",
+          "next_step": 1
+        },
+        {
+          "id": "m9a_lower_price_no_coi_check",
+          "label": "Збити ціну до 1 800 USDC без перевірки конфлікту інтересів і звернутися до офіційної документації софту, без оновлення доступів",
+          "fee_usdc": 15.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 240.0,
+          "delta_resilience": 5,
+          "delta_privacy": 1,
+          "feedback": "Частину бюджету зекономлено, але ревізія доступів і конфлікту інтересів ще потрібна.",
+          "next_step": 2
+        }
+      ]
+    },
+    {
+      "step_title": "Наслідки змови та тиск",
+      "prompt": "Клієнт запідозрив афілійованість підрядника й вимагає аудит, а техпідтримка з чату шле посилання на «дзеркало» для термінового виведення збережених коштів для захисту.",
+      "choices": [
+        {
+          "id": "m5b_p2p_no_escrow_phishing",
+          "label": "Перевести 820 USDC через неперевірений P2P-обмін поза ескроу та терміново підписати дозвіл",
+          "fee_usdc": 50.0,
+          "cost_usdc": 820.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -25,
+          "delta_privacy": -18,
+          "increment_approvals": 1,
+          "mistake_tag": "unverified_p2p_counterparty",
+          "feedback": "Переказ через «дзеркало» поза ескроу призвів до втрати 870 USDC.",
+          "next_step": "end"
+        },
+        {
+          "id": "m5b_delay_revoke_keys",
+          "label": "Затягнути відкликання ключів і доступів для підтримки",
+          "fee_usdc": 0.0,
+          "cost_usdc": 440.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -20,
+          "delta_privacy": -16,
+          "increment_approvals": 1,
+          "mistake_tag": "exploited_stale_approval",
+          "feedback": "Затримка з відкликанням доступів дозволила зберегти частину коштів, але все одно призвела до втрат.",
+          "next_step": "end"
+        },
+        {
+          "id": "m5b_pause_payments_no_policy",
+          "label": "Тимчасово призупинити виплати без перевірки доменів і зміни політик",
+          "fee_usdc": 0.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": 3,
+          "delta_privacy": 2,
+          "feedback": "Виплати призупинено без нових втрат, але політики та домени залишаються неперевіреними, у найближчий час необхідно провести перевірку.",
+          "next_step": "end"
+        },
+        {
+          "id": "m5b_hw_key_block_fake_account",
+          "label": "Задіяти апаратний ключ, відкликати сесії, зафіксувати конфлікт інтересів і заблокувати фейковий акаунт",
+          "fee_usdc": 35.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 480.0,
+          "delta_resilience": 16,
+          "delta_privacy": 14,
+          "reset_approvals": 1,
+          "feedback": "Атаку зупинено, афілійованість зафіксовано.",
+          "next_step": "end"
+        }
+      ]
+    },
+    {
+      "step_title": "Антикорупційний і безпековий контур",
+      "prompt": "Змову відхилено, софт перевірено офіційно, але учасник конкурсу просить підтвердження прозорості відбору.",
+      "choices": [
+        {
+          "id": "m5c_unaudited_high_yield_chase",
+          "label": "Перекинути залишок у неаудований сервіс високої дохідності, щоб відбити втрачений бонус",
+          "fee_usdc": 28.0,
+          "cost_usdc": 480.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -20,
+          "delta_privacy": -12,
+          "mistake_tag": "unaudited_high_yield",
+          "feedback": "Спроба компенсувати «відкат» ризиковим пулом принесла втрату 508 USDC.",
+          "next_step": "end"
+        },
+        {
+          "id": "m5c_anti_corruption_beneficiaries_reserve",
+          "label": "Опублікувати антикорупційний регламент, перевірку бенефіціарів і закріпити резерв у стабільних активах",
+          "fee_usdc": 15.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 490.0,
+          "delta_resilience": 18,
+          "delta_privacy": 12,
+          "reset_approvals": 1,
+          "set_flags": { "has_tax_reserve": true },
+          "feedback": "Прозорість і резервування підвищили довіру ринку.",
+          "next_step": "end"
+        },
+        {
+          "id": "m5c_keep_config_no_report",
+          "label": "Залишити поточну конфігурацію без публічного звіту та ревізії дозволів",
+          "fee_usdc": 0.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -5,
+          "delta_privacy": -1,
+          "feedback": "Баланс не змінився, але запит учасника конкурсу щодо прозорості лишився без відповіді.",
+          "next_step": "end"
+        },
+        {
+          "id": "m5c_coi_declaration_allowlist_multisig",
+          "label": "Запровадити декларацію конфлікту інтересів, білий список доменів підтримки та мультипідпис від 1000 USDC",
+          "fee_usdc": 10.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 310.0,
+          "delta_resilience": 15,
+          "delta_privacy": 11,
+          "reset_approvals": 1,
+          "feedback": "Мультипідпис і регламент закріпили контроль.",
+          "next_step": "end"
+        }
+      ]
+    }
+  ]
+},
+{
+  "month": 11,
+  "id": "year_end_sprint_liquidity_taxes_branching",
+  "title": "Фінальний ривок року, ліквідність і податки",
+  "steps": [
+    {
+      "step_title": "Базовий вибір",
+      "prompt": "Скоро кінець року, попереду закриття звітності, річні податки та бонуси працівникам. Партнер пропонує закрити рік відкриттям нового центру.",
+      "choices": [
+        {
+          "id": "m11a_unaudited_65_apy_chat_p2p",
+          "label": "Завести 2500 USDC у неаудований пул із обіцянкою 65% APY і провести конвертацію через P2P з рекомендацій Телеграм-боту",
+          "fee_usdc": 200.0,
+          "cost_usdc": 2500.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -24,
+          "delta_privacy": -18,
+          "increment_approvals": 1,
+          "mistake_tag": "unaudited_high_yield",
+          "feedback": "Ризиковий пул і P2P з боту різко погіршили ліквідність.",
+          "next_step": 1
+        },
+        {
+          "id": "m11a_tax_reserve_recovery_plan",
+          "label": "Зафіксувати податковий резерв 1 400 USDC, утримати витрати в запланованих межах і перевірити плани відновлення доступів",
+          "fee_usdc": 70.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 880.0,
+          "delta_resilience": 18,
+          "delta_privacy": 12,
+          "reset_approvals": 1,
+          "set_flags": { "has_tax_reserve": true },
+          "feedback": "Податковий резерв і плани відновлення закріплено.",
+          "next_step": 2
+        },
+        {
+          "id": "m11a_no_tax_reserve_public_wallet",
+          "label": "Не формувати податковий резерв і залишити публічний гаманець відкритим для всіх клієнтів",
+          "fee_usdc": 0.0,
+          "cost_usdc": 580.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -16,
+          "delta_privacy": -14,
+          "mistake_tag": "no_tax_reserve",
+          "feedback": "Відсутність податкового буфера та відкритий гаманець призвели до фішингової атаки.",
+          "next_step": 1
+        },
+        {
+          "id": "m11a_short_lease_isolated_ops",
+          "label": "Зняти короткострокову оренду приміщення під річний звіт за 400 USDC/міс і відокремити операційний гаманець",
+          "fee_usdc": 0.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 400.0,
+          "delta_resilience": 12,
+          "delta_privacy": 9,
+          "feedback": "Витрати втримано в запланованих межах, а касу ізольовано.",
+          "next_step": 2
+        }
+      ]
+    },
+    {
+      "step_title": "Інцидент наприкінці року",
+      "prompt": "Після сигналу про витік даних підрядника зникає доступ до резервного акаунта з 2 200 USDC.",
+      "choices": [
+        {
+          "id": "m11b_urgent_p2p_no_escrow_2200",
+          "label": "Обміняти кошти через контакт із чату, який готовий зробити це негайно",
+          "fee_usdc": 0.0,
+          "cost_usdc": 2200.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -25,
+          "delta_privacy": -18,
+          "mistake_tag": "unverified_p2p_counterparty",
+          "feedback": "Спроба термінового обміну поза ескроу призвела до втрати всього резерву.",
+          "next_step": "end"
+        },
+        {
+          "id": "m11b_delay_keys_next_month",
+          "label": "Відкласти відновлення ключів і інструментів на наступний місяць",
+          "fee_usdc": 0.0,
+          "cost_usdc": 640.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -20,
+          "delta_privacy": -16,
+          "increment_approvals": 1,
+          "mistake_tag": "delayed_tool_recovery",
+          "feedback": "Затримка з перевипуском ключів та ігнорування витоку коштували 640 USDC, до того ж посилила напруження у грудні.",
+          "next_step": "end"
+        },
+        {
+          "id": "m11b_log_only_no_rotate",
+          "label": "Зафіксувати інцидент у журналі без перевипуску ключів і карт",
+          "fee_usdc": 30.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": 2,
+          "delta_privacy": -2,
+          "feedback": "Інцидент задокументовано з мінімальною комісією, але доступи не оновлено.",
+          "next_step": "end"
+        },
+        {
+          "id": "m11b_recovery_plan_isolate_balance",
+          "label": "Перевипустити доступи за планом відновлення (операції тимчасово зупиняться)",
+          "fee_usdc": 25.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 650.0,
+          "delta_resilience": 16,
+          "delta_privacy": 14,
+          "reset_approvals": 1,
+          "feedback": "Капітал врятовано, доступи перевипущено, резерв збережено.",
+          "next_step": "end"
+        }
+      ]
+    },
+    {
+      "step_title": "Закриття року",
+      "prompt": "Резерви сформовані, витрати в запланованих межах, керівник фінансового відділу пропонує вкласти частину коштів в «відомий» сервіс із високими бонусами",
+      "choices": [
+        {
+          "id": "m11c_2000_unaudited_bonus",
+          "label": "Вкласти 2 000 USDC із річного профіциту в неаудований сервіс заради фінального бонусу",
+          "fee_usdc": 45.0,
+          "cost_usdc": 775.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": -20,
+          "delta_privacy": -10,
+          "mistake_tag": "unaudited_high_yield",
+          "feedback": "Фінальні бонуси не виплатили — просадка склала 820 USDC разом з комісією.",
+          "next_step": "end"
+        },
+        {
+          "id": "m11c_split_profit_reserve_taxes_team",
+          "label": "Розподілити прибуток між стабільним резервом, податками та розвитком команди",
+          "fee_usdc": 0.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 920.0,
+          "delta_resilience": 18,
+          "delta_privacy": 10,
+          "set_flags": { "has_tax_reserve": true },
+          "feedback": "Рік закрито збалансовано.",
+          "next_step": "end"
+        },
+        {
+          "id": "m11c_idle_account_no_annual_review",
+          "label": "Залишити кошти на поточному рахунку без річної ревізії дозволів",
+          "fee_usdc": 0.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 0.0,
+          "delta_resilience": 1,
+          "delta_privacy": 0,
+          "feedback": "Баланс не змінився, але річна ревізія дозволів спричинить у наступному місяці значне навантаження на фінансовий відділ.",
+          "next_step": "end"
+        },
+        {
+          "id": "m11c_security_policy_hedge_bonuses",
+          "label": "Оновити політику безпеки, захеджувати валютні витрати наступного року та виплатити лімітовані бонуси",
+          "fee_usdc": 0.0,
+          "cost_usdc": 0.0,
+          "reward_usdc": 640.0,
+          "delta_resilience": 15,
+          "delta_privacy": 12,
+          "reset_approvals": 1,
+          "feedback": "Безпеку оновлено, валютні ризики захеджовано, закладений резерв для новорічних бонусів працівникам.",
+          "next_step": "end"
+        }
+      ]
+    }
+  ]
+}
+]
+};
+
+    const app = document.getElementById('app');
+    const state = JSON.parse(JSON.stringify(jsonData.initial_state));
+        let events = jsonData.scenarios || [];
+    let currentStep = 0;
+    let subStepIndex = 0;
+    let pendingNextStep = null;
+    let isStarted = false;
+    let balanceHistory = [{ label: 'Старт', val: state.usdc_balance }];
+let stage2HistoryStartIdx = 0;
+
+    window.startGame = function() {
+      isStarted = true;
+      renderGame();
+    };
+    let stage2Snapshot = null;
+    window.retryStage2 = function() {
+      Object.assign(state, JSON.parse(stage2Snapshot.state));
+      balanceHistory = JSON.parse(stage2Snapshot.history);
+      startStage2();
+    };
+    window.startStage2 = function() {
+      stage2Snapshot = { state: JSON.stringify(state), history: JSON.stringify(balanceHistory) };
+      state.stage = 2;
+      state.month = 1;
+      state.monthly_income_usdc = 2400.0;
+      state.monthly_living_cost_usdc = 1400.0;
+      events = jsonData.scenarios_stage_2 || [];
+      currentStep = 0;
+      subStepIndex = 0;
+      pendingNextStep = null;
+      state.revoked_approvals_count = 0;
+      stage2HistoryStartIdx = balanceHistory.length;
+      balanceHistory.push({ label: 'Старт Е2', val: Math.round(state.usdc_balance) });
+      renderGame();
+    };
+
+    function clamp(val) { return Math.max(0, Math.min(100, val)); }
+
+        function renderGame() {
+      if (!isStarted) {
+        const totalMonths = jsonData.meta?.total_months || events.length || 12;
+
+        app.innerHTML = `
+          <div class="card">
+            <div class="badge-month">Брифінг перед стартом</div>
+            <h2 style="margin-top:0; font-size:24px;">Ласкаво просимо у FinTwin 2030</h2>
+            <p style="color:#cbd5e1; line-height:1.6;">
+              Ви керуєте фінансовим цифровим двійником протягом <b>${totalMonths} місяців</b>. 
+              Щомісяця ви приймаєте рішення щодо криптопереказів, DeFi, податків і кібербезпеки. На баланс впливають наслідки ваших виборів.
+            </p>
+
+            <div class="hud-grid" style="margin:20px 0;">
+              <div class="hud-box" style="background:#0f172a;">
+                <div class="hud-label">💰 Стартовий капітал</div>
+                <div class="hud-val money">${state.usdc_balance.toFixed(2)} USDC</div>
+              </div>
+              <div class="hud-box" style="background:#0f172a;">
+                <div class="hud-label">🗺️ Шлях гравця</div>
+                <div class="hud-val" style="font-size:16px; margin-top:8px;">
+                  Фрилансер → Агентство
+                </div>
+              </div>
+              <div class="hud-box" style="background:#0f172a;">
+                <div class="hud-label">🎯 Головна мета</div>
+                <div class="hud-val" style="font-size:15px; margin-top:8px; color:#38bdf8;">
+                  Зберегти капітал, стійкість і приватність
+                </div>
+              </div>
+            </div>
+
+            <div style="background:rgba(56, 189, 248, 0.08); border-left:4px solid #38bdf8; padding:14px 16px; border-radius:10px; font-size:14px; color:#e2e8f0; margin-bottom:20px;">
+              <b>Як грати:</b> уважно читайте умови кожної ситуації, звертайте увагу на комісії, перевіряйте контрагентів та пам'ятайте, що у фінансових питаннях одна помилка коштує дуже дорого😉
+            </div>
+
+            <p style="font-size:12px; color:#94a3b8; line-height:1.5;">
+              Гра моделює 2030 рік і припускає, що розрахунки в цифрових активах дозволені. Це навчальна модель з умовними цифрами, а не фінансова чи податкова консультація.
+            </p>
+
+            <button class="next-btn" onclick="startGame()" style="font-size:16px; padding:16px;">
+              🚀 Розпочати симуляцію
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const resPct = clamp(state.resilience_index);
+      const privPct = clamp(state.privacy_index);
+      const resColor = resPct > 50 ? '#38bdf8' : resPct > 25 ? '#fbbf24' : '#f43f5e';
+      const privColor = privPct > 50 ? '#a78bfa' : privPct > 25 ? '#fbbf24' : '#f43f5e';
+
+            const stageNum = events === jsonData.scenarios_stage_2 ? 2 : 1;
+      const stageTitle = stageNum === 1 ? 'Фрилансер' : 'Агентство';
+
+      const hudHtml = `
+        <div class="hud-grid">
+          <div class="hud-box">
+            <div class="hud-label">📅 Етап ${stageNum} • ${stageTitle}</div>
+            <div class="hud-val">${currentStep >= events.length ? 'Весь рік' : `Місяць ${state.month} <span style="font-size:14px;color:#64748b;">/ 12</span>`}</div>
+          </div>
+          <div class="hud-box">
+            <div class="hud-label">💵 Баланс гаманця</div>
+            <div class="hud-val money">${state.usdc_balance.toFixed(2)} USDC</div>
+          </div>
+          <div class="hud-box">
+            <div class="hud-label">🛡️ Стійкість (${resPct}%)</div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${resPct}%; background:${resColor};"></div></div>
+          </div>
+          <div class="hud-box">
+            <div class="hud-label">🕵️ Приватність (${privPct}%)</div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${privPct}%; background:${privColor};"></div></div>
+          </div>
+        </div>
+      `;
+
+                 if (currentStep >= events.length) {
+        const mistakeLabels = {
+          deepfake_voice_fraud: 'Знайомий голос більше не доказ: перевіряйте зміну реквізитів окремим каналом і за кодовим словом',
+          overblocking_client: 'Зупиняйте підозрілий платіж, а не всю співпрацю з клієнтом',
+          agent_scope_uncontrolled: 'Визначте, що ШІ-агент може робити сам, а що лише після вашого підтвердження',
+          doxxed_main_wallet: 'Розділяйте публічну активність і зберігання активів, використовуючи окремі проміжні гаманці для щоденних транзакцій та не поєднуйте основний рахунок із соцмережами чи відомими біржами', 
+          unhedged_fx_exposure: 'Хеджуйте валютні ризики за допомогою форвардних контрактів, опціонів або диверсифікації резервів у валютах, у яких номіновані ваші майбутні витрати', 
+          reserve_in_volatile_asset: 'Тримайте екстрений фінансовий резерв виключно у високоліквідних і стабільних активах (фіат або надійні державні облігації), щоб уникнути примусового продажу під час падіння ринку', 
+          unlimited_ai_approval: 'Встановлюйте жорсткі ліміти витрат і вимагайте явного підтвердження для кожної транзакції, яку ініціює ШІ-агент або автоматизований сервіс', 
+          overpaid_peak_gas: 'Плануйте нетермінові ончейн-операції на періоди низького навантаження мережі або використовуйте мережі другого рівня (L2) для мінімізації комісій', 
+          signed_phishing_permit: 'Завжди перевіряйте домен сайту та уважно читайте дані запиту на підпис, оскільки вони можуть надати доступ до ваших коштів без прямої відправки транзакції', 
+          high_apr_bridge_loan: 'Уникайте короткострокових позик під високий відсоток без чітко зафіксованого та гарантованого джерела їх швидкого погашення', 
+          unaudited_high_yield: 'Не інвестуйте в протоколи або сервіси, що обіцяють аномально високу дохідність, без незалежного аудиту смарт-контрактів і прозорої бізнес-моделі',
+high_transfer_fee: 'Уникайте високих фіксованих комісій (як SWIFT на малі суми) — використовуйте швидкі платіжні мережі з низькою комісією',
+ 
+          ignored_privacy_breach: 'Негайно змінюйте паролі, оновлюйте налаштування двофакторної автентифікації та перевипускайте скомпрометовані картки або ключі доступу одразу після отримання сповіщення про витік даних', 
+          no_tax_reserve: 'Автоматично відкладайте необхідний відсоток на окремий рахунок одразу після отримання кожного доходу, щоб уникнути касових розривів і штрафів під час сплати податків', 
+          unverified_p2p_counterparty: 'Проводьте P2P-обміни лише через офіційні ескроу-платформи з контрагентами, які мають високий рейтинг, тривалу історію успішних угод та збіг імені власника рахунку', 
+          delayed_tool_recovery: 'Регулярно перевіряйте працездатність резервних методів відновлення доступу та зберігайте сід-фрази й апаратні ключі в надійних, захищених місцях із чітким планом швидкого реагування', 
+          exploited_stale_approval: 'Періодично проводьте ревізію та відкликайте (revoke) невикористовувані або старі дозволи на доступ до ваших токенів від сторонніх смарт-контрактів', 
+          no_human_in_the_loop: 'Впроваджуйте ручне підтвердження або мультипідпис (multisig) для великих платежів і змін платіжних реквізитів, щоб унеможливити критичні помилки автоматизації',
+          missed_reporting_deadline: 'Не відкладайте звітність і дедлайни «на потім» — накопичений операційний борг швидко б’є по довірі клієнтів і касовій дисципліні',
+          shared_api_key_no_rotation: 'Не давайте аналітикам, ботам і підрядникам спільні ключі доступу — використовуйте окремі ролі, обмежені права та регулярну ротацію ключів',
+                    anon_bot_scam: 'Уникайте анонімних обмінних ботів у месенджерах без офіційної репутації та гарантій захисту угоди',
+          panic_consumer_debt: 'Не робіть імпульсивних покупок у кредит на тлі новинної паніки — це послаблює фінансову подушку',
+          prepaid_unproven_saas: 'Не оплачуйте «довічні» підписки на молоді сервіси наперед — обирайте помісячну оплату з лімітом',
+          malicious_bridge_ad: 'Не переходьте на криптомости та обмінники за рекламними посиланнями — користуйтеся лише перевіреними закладками',
+          leaked_seed_phrase: 'Ніколи і нікому не вводьте сід-фразу на сайтах чи у формах — вона потрібна лише для відновлення гаманця офлайн',
+          gambling_cash_gap: 'Ніколи не намагайтеся перекрити касовий розрив торгівлею з кредитним плечем — це прямий шлях до втрати депозиту',
+          leveraged_ponzi_yield: 'Не інвестуйте позикові кошти у високоризикові інструменти, особливо під нереалістичні відсотки',
+          extortion_data_scam: 'Не платіть шахраям за «видалення» даних після витоку — натомість змініть паролі, ключі та гаманці',
+          tax_fraud_penalty: 'Не використовуйте сумнівні схеми та фіктивні документи для податків — штрафи та блокування коштують дорожче',
+          unprotected_prepayment: 'Не надсилайте повну передоплату незнайомим продавцям напряму — використовуйте післяплату або безпечну угоду',
+          fake_revoke_phishing: 'Для відкликання дозволів використовуйте лише офіційні, перевірені інструменти, а не посилання з коментарів',
+          rugpull_presale: 'Не вкладайте значну частку капіталу в анонімні пресейли токенів за порадами з чатів',
+          address_poisoning_attack: 'Ніколи не копіюйте адреси гаманців з історії транзакцій — використовуйте лише збережену адресну книгу та звіряйте перші й останні символи'
+        };
+               const isStage1 = state.stage === 1;
+        const targetUsdc = isStage1 ? 1000 : 3700;
+        const targetRes = isStage1 ? 65 : 75;
+        const targetPriv = isStage1 ? 60 : 70;
+        const nextStageName = 'Етапу 2 (Middle / Агентство)';
+        const canAdvance =
+          state.usdc_balance >= targetUsdc &&
+          resPct >= targetRes &&
+          privPct >= targetPriv;
+
+        const rank = canAdvance
+          ? (isStage1 ? `🚀 Допуск до ${nextStageName} отримано!` : '🏆 Симуляцію пройдено!')
+          : (isStage1 ? '⚠️ Недостатньо ресурсів для переходу далі' : '⚠️ Мету Етапу 2 не досягнуто');
+
+        const stageGoalHtml = canAdvance
+          ? `<div class="feedback-box" style="margin-bottom:16px;">
+              <b>Вітаємо!</b> Ви накопичили <b>${state.usdc_balance.toFixed(2)} USDC</b> (потрібно від ${targetUsdc}), зберегли стійкість <b>${resPct}%</b> (від ${targetRes}%) та приватність <b>${privPct}%</b> (від ${targetPriv}%). ${isStage1 ? `Ваш капітал і досвід готові до <b>${nextStageName}</b>.` : 'Ви успішно завершили обидва етапи.'}
+            </div>`
+          : `<div class="feedback-box danger" style="margin-bottom:16px;">
+              <b>${isStage1 ? `Умова переходу до ${nextStageName} не виконана` : 'Мету Етапу 2 не досягнуто'}:</b> потрібно від <b>${targetUsdc} USDC</b> (у вас ${state.usdc_balance.toFixed(2)}), стійкість від <b>${targetRes}%</b> (у вас ${resPct}%) та приватність від <b>${targetPriv}%</b> (у вас ${privPct}%). Спробуйте оптимізувати витрати та уникнути пасток.
+            </div>`;
+
+        const adviceList = state.mistakes_log.map(tag => {
+          const text = mistakeLabels[tag] || `🔹 Зверніть увагу на ризик: ${tag.replace(/_/g, ' ')}`;
+          return `<li style="margin-bottom:10px;">${text}</li>`;
+        }).join('');
+        
+       function buildChartSvg(data, isStage2 = false) {
+          if (!data || !data.length) return '';
+          const cleanData = data.filter((d, i) => {
+            if (i === 0) return true;
+            const prev = data[i - 1];
+            return !(prev.label === d.label && prev.val === d.val);
+          });
+
+          const w = 640, h = 190, padX = 36, padY = 28;
+          const vals = cleanData.map(d => d.val);
+          const minV = Math.min(...vals, 0);
+          const maxV = Math.max(...vals, 100);
+          const span = (maxV - minV) || 1;
+
+          const pts = cleanData.map((d, i) => {
+            const x = padX + (i * (w - padX * 2)) / Math.max(cleanData.length - 1, 1);
+            const y = h - padY - ((d.val - minV) / span) * (h - padY * 2);
+            return { x, y, ...d };
+          });
+
+          const poly = pts.map(p => `${p.x},${p.y}`).join(' ');
+          const area = `${pts[0].x},${h - padY} ${poly} ${pts[pts.length - 1].x},${h - padY}`;
+
+          const dots = pts.map((p, i) => {
+            const matchMonth = /^М(\d+)$/.exec(p.label);
+            const isOddMonth = matchMonth ? Number(matchMonth[1]) % 2 === 1 : false;
+
+            const showAxisLabel = isStage2
+              ? (i === 0 || isOddMonth)
+              : true;
+
+            const prevPt = pts[i - 1];
+            const tooClose = prevPt && Math.abs(p.x - prevPt.x) < 28;
+            const showValLabel = isStage2 ? true : !tooClose;
+
+            const valText = showValLabel
+              ? `<text x="${p.x}" y="${p.y - 9}" text-anchor="middle" fill="#34d399" font-size="10" font-weight="700">${p.val}</text>`
+              : '';
+
+            const axisText = showAxisLabel
+              ? `<text x="${p.x}" y="${h - 8}" text-anchor="middle" fill="#94a3b8" font-size="10">${p.label}</text>`
+              : '';
+
+            return `
+              <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#38bdf8" stroke="#0f172a" stroke-width="2" />
+              ${valText}
+              ${axisText}
+            `;
+          }).join('');
+
+          return `
+            <div style="background:#0f172a; border:1px solid #334155; border-radius:12px; padding:14px; margin:16px 0;">
+              <div style="font-size:12px; color:#94a3b8; margin-bottom:6px; font-weight:600;">📈 Динаміка капіталу (USDC) за місяцями</div>
+              <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:auto; display:block;">
+                <defs>
+                  <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.35"/>
+                    <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.0"/>
+                  </linearGradient>
+                </defs>
+                <polygon points="${area}" fill="url(#chartGrad)" />
+                <polyline fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linejoin="round" points="${poly}" />
+                ${dots}
+              </svg>
+            </div>
+          `;}
+
+        const stageChartHistory = state.stage === 2
+          ? balanceHistory.slice(stage2HistoryStartIdx)
+          : balanceHistory;
+        const chartHtml = buildChartSvg(stageChartHistory, state.stage === 2);
+        app.innerHTML = hudHtml + `
+          <div class="card">
+            <div class="badge-month">Підсумковий звіт</div>
+            <h2 style="margin-top:0;">${rank}</h2>
+            <p style="color:#cbd5e1;">Ви пройшли симуляцію. Ось результати вашого цифрового двійника:</p>
+            <div class="meta-tags" style="margin-bottom:18px;">
+              <span class="tag">💰 Залишок: <b>${state.usdc_balance.toFixed(2)} USDC</b></span>
+              <span class="tag">🛡️ Стійкість: <b>${resPct}/100</b></span>
+              <span class="tag">🕵️ Приватність: <b>${privPct}/100</b></span>
+            </div>
+            ${stageGoalHtml}
+            ${isStage1 && (state.reserve_refunded_usdc || 0) > 0
+              ? `<div class="feedback-box" style="margin-bottom:16px; border-left-color:#38bdf8; background:rgba(56, 189, 248, 0.1);">
+                  🔄 <b>Повернення з резерву:</b> замовник усе-таки оплатив затриманий гонорар, тож <b>+${state.reserve_refunded_usdc.toFixed(2)} USDC</b> повернулися з резерву на ваш баланс перед підсумковим розрахунком.
+                </div>`
+              : ''}
+        ${isStage1 ? `
+        <div style="background:#0f172a; border:1px solid #334155; padding:16px; border-radius:12px; margin-bottom:18px;">
+          <div style="font-weight:700; color:#38bdf8; margin-bottom:10px; font-size:14px;">
+            🧾 Фактичний аудит витрат і втрат (Етап 1)
+          </div>
+          <div style="font-size:13px; color:#cbd5e1; display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; justify-content:space-between;">
+              <span>💸 Сплачені комісії за рік</span>
+              <b style="color:#fbbf24;">-${(state.cumulative_fees_usdc || 0).toFixed(2)} USDC</b>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span>🚨 Втрати від інцидентів</span>
+              <b style="color:#fb7185;">-${(state.cumulative_incident_loss_usdc || 0).toFixed(2)} USDC</b>
+            </div>
+            ${(state.reserve_refunded_usdc || 0) > 0 ? `
+            <div style="display:flex; justify-content:space-between;">
+              <span>🔄 Повернено з резерву</span>
+              <b style="color:#34d399;">+${state.reserve_refunded_usdc.toFixed(2)} USDC</b>
+            </div>` : ''}
+            <div style="margin-top:6px; padding-top:8px; border-top:1px solid #334155; font-size:12px; color:#94a3b8;">
+              Еталон для 12 × 600 USDC: <b>SWIFT</b> -588.00 • <b>Фінтех</b> -254.40 • <b>Стейблкоїн</b> -29.04 USDC/рік
+            </div>
+          </div>
+        </div>
+        ` : ''}
+        ${!isStage1 ? (() => {
+          const thresholdDiff = state.usdc_balance - targetUsdc;
+          const diffSign = thresholdDiff >= 0 ? '+' : '';
+          const diffColor = thresholdDiff >= 0 ? '#34d399' : '#fb7185';
+          const openApprovals = state.unlimited_approvals_count || 0;
+          const revokedApprovals = state.revoked_approvals_count || 0;
+          const hasTax = Boolean(state.has_tax_reserve);
+
+          return `
+        <div style="background:#0f172a; border:1px solid #334155; padding:16px; border-radius:12px; margin-bottom:18px;">
+          <div style="font-weight:700; color:#a78bfa; margin-bottom:10px; font-size:14px;">
+            🏢 Операційний зріз агентства (Етап 2)
+          </div>
+          <div style="font-size:13px; color:#cbd5e1; display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; justify-content:space-between;">
+              <span>🔑 Дозволи (відкриті / відкликані)</span>
+              <b>
+                <span style="color:${openApprovals > 0 ? '#fb7185' : '#34d399'};">${openApprovals}</span>
+                /
+                <span style="color:#38bdf8;">${revokedApprovals}</span>
+              </b>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span>🧾 Податковий резерв</span>
+              <b style="color:${hasTax ? '#34d399' : '#fbbf24'};">
+                ${hasTax ? 'Сформовано' : 'Відсутній'}
+              </b>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding-top:8px; border-top:1px solid #334155;">
+              <span>🎯 Чистий результат до порогу ${targetUsdc} USDC</span>
+              <b style="color:${diffColor};">${diffSign}${thresholdDiff.toFixed(2)} USDC</b>
+            </div>
+          </div>
+        </div>
+          `;
+        })() : ''}
+        ${chartHtml}
+
+            ${state.mistakes_log.length
+              ? `<div style="background:rgba(251, 191, 36, 0.1); border-left:4px solid #fbbf24; padding:16px 18px; border-radius:12px; font-size:14px;">
+                  <div style="font-weight:700; color:#fbbf24; margin-bottom:10px;">💡 Персональні рекомендації за підсумками року:</div>
+                  <ul style="margin:0; padding-left:18px; color:#e2e8f0; line-height:1.5;">${adviceList}</ul>
+                </div>`
+              : `<div class="feedback-box">✅ Ідеальний результат! Жодної фінансової чи технічної помилки за весь рік не зафіксовано.</div>`}
+            ${canAdvance && isStage1
+              ? `<button class="next-btn" onclick="startStage2()" style="background:linear-gradient(90deg, #10b981, #059669); font-size:16px;">
+                  ⬆️ Перейти на Етап 2: Middle / Агентство
+                </button>
+                <button class="choice-btn" onclick="location.reload()" style="text-align:center; margin-top:10px;">
+                  🔄 Переграти Етап 1 заново
+                </button>`
+              : `<button class="next-btn" onclick="${!isStage1 && !canAdvance ? 'retryStage2()' : 'location.reload()'}">
+                  🔄 ${canAdvance ? 'Симуляцію завершено – зіграти ще раз' : `Спробувати пройти Етап ${state.stage} ще раз`}
+                </button>`}
+
+          </div>
+        `;
+        return;
+      }
+           const ev = events[currentStep];
+      const activeStep = ev.steps ? ev.steps[subStepIndex] : ev;
+      window.currentChoices = [...activeStep.choices].sort(() => Math.random() - 0.5);
+      const stepBadge = ev.steps
+        ? `Етап ${state.stage} • Місяць ${ev.month} • ${activeStep.step_title}`
+        : `Сценарій #${currentStep + 1} • Місяць ${ev.month}`;
+
+      const choicesHtml = window.currentChoices.map((c, idx) => `
+        <button class="choice-btn" id="btn-${idx}" onclick="makeChoice(${idx})">
+          <div style="font-weight:600;">${c.label}</div>
+        </button>
+      `).join('');
+
+      app.innerHTML = hudHtml + `
+        <div class="card">
+          <div class="badge-month">${stepBadge}</div>
+          <h3 style="margin:0 0 10px 0; font-size:20px;">${ev.title}</h3>
+          <p style="color:#cbd5e1; line-height:1.6; margin-bottom:18px;">${activeStep.prompt}</p>
+          <div id="choices">${choicesHtml}</div>
+          <div id="result-box"></div>
+        </div>
+      `;
+    }
+    window.makeChoice = function(idx) {
+  const ev = events[currentStep];
+        const c = window.currentChoices[idx];
+        pendingNextStep = c.next_step !== undefined ? c.next_step : null;
+  if (c.increment_approvals) state.unlimited_approvals_count += c.increment_approvals;
+  if (c.reset_approvals) {
+    if (state.unlimited_approvals_count > 0) {
+      state.revoked_approvals_count = (state.revoked_approvals_count || 0) + state.unlimited_approvals_count;
+    } else {
+      state.revoked_approvals_count = (state.revoked_approvals_count || 0) + 1;
+    }
+    state.unlimited_approvals_count = 0;
+  }
+  if (c.mistake_tag) state.mistakes_log.push(c.mistake_tag);
+      
+  let incidentLoss = 0;
+  let deltaRes = c.delta_resilience || 0;
+  let feedbackText = c.feedback;
+  let effectiveCost = c.cost_usdc || 0;
+  const isIncidentChoice = Boolean(c.mistake_tag) && !c.borrow_reserve_usdc;
+
+  if (c.incident_loss_usdc) {
+    incidentLoss += c.incident_loss_usdc;
+  }
+  if (c.penalty_usdc) {
+    incidentLoss += c.penalty_usdc;
+  }
+  if (isIncidentChoice && !c.planned_cost && effectiveCost > 0 && incidentLoss === 0) {
+    incidentLoss = effectiveCost;
+    effectiveCost = 0;
+  }
+
+  if (c.conditional_penalty && state.unlimited_approvals_count > 0) {
+    incidentLoss = c.conditional_penalty.loss_usdc;
+    deltaRes += c.conditional_penalty.delta_resilience;
+    state.mistakes_log.push(c.conditional_penalty.mistake_tag);
+    feedbackText = `Спрацював безлімітний дозвіл із 3-го місяця — списано ${incidentLoss.toFixed(2)} USDC!`;
+  } else if (c.conditional_penalty) {
+    feedbackText = 'У вас не було активних безлімітних дозволів, тож гаманець не постраждав.';
+  }
+
+  const stepNet = -(c.fee_usdc || 0) - effectiveCost + (c.reward_usdc || 0) - incidentLoss;
+
+  state.usdc_balance = Math.round(Math.max(0, state.usdc_balance + stepNet) * 100) / 100;
+  const pointLabel = `М${ev.month}`;
+  const roundedVal = Math.round(state.usdc_balance);
+  const lastPoint = balanceHistory[balanceHistory.length - 1];
+
+  if (!lastPoint || lastPoint.label !== pointLabel) {
+    balanceHistory.push({ label: pointLabel, val: roundedVal });
+  } else {
+    lastPoint.val = roundedVal;
+  }
+  balanceHistory.push({ label: `М${ev.month}`, val: Math.round(state.usdc_balance) });
+const isFinalStepOfMonth = !ev.steps || pendingNextStep === 'end' || pendingNextStep === null;
+if (isFinalStepOfMonth) {
+  balanceHistory.push({ label: `М${ev.month}`, val: Math.round(state.usdc_balance) });
+}
+  if (c.set_flags) Object.assign(state, c.set_flags);
+  if (c.borrow_reserve_usdc) {
+    state.reserve_borrowed_usdc = (state.reserve_borrowed_usdc || 0) + c.borrow_reserve_usdc;
+  }
+  state.cumulative_fees_usdc = Math.round((state.cumulative_fees_usdc + (c.fee_usdc || 0)) * 100) / 100;
+  state.cumulative_incident_loss_usdc = Math.round((state.cumulative_incident_loss_usdc + incidentLoss) * 100) / 100;
+  state.mistakes_log = [...new Set(state.mistakes_log)];
+
+  state.resilience_index = clamp(state.resilience_index + deltaRes);
+  state.privacy_index = clamp(state.privacy_index + (c.delta_privacy || 0));
+
+  const hudVals = document.querySelectorAll('.hud-val');
+  if (hudVals[1]) hudVals[1].textContent = `${state.usdc_balance.toFixed(2)} USDC`;
+  const hudLabels = document.querySelectorAll('.hud-label');
+  const barFills = document.querySelectorAll('.bar-fill');
+  if (hudLabels[2]) hudLabels[2].textContent = `🛡️ Стійкість (${state.resilience_index}%)`;
+  if (barFills[0]) {
+    barFills[0].style.width = `${state.resilience_index}%`;
+    barFills[0].style.background = state.resilience_index > 50 ? '#38bdf8' : state.resilience_index > 25 ? '#fbbf24' : '#f43f5e';
+  }
+  if (hudLabels[3]) hudLabels[3].textContent = `🕵️ Приватність (${state.privacy_index}%)`;
+  if (barFills[1]) {
+    barFills[1].style.width = `${state.privacy_index}%`;
+    barFills[1].style.background = state.privacy_index > 50 ? '#a78bfa' : state.privacy_index > 25 ? '#fbbf24' : '#f43f5e';
+  }
+
+  document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+  document.getElementById(`btn-${idx}`).classList.add('selected');
+
+  const isRealLoss = incidentLoss > 0 || (c.cost_usdc || 0) > 0 || (c.reward_usdc || 0) < 0;
+  const isBad = Boolean(c.mistake_tag) || deltaRes < 0 || incidentLoss > 0;
+   const heading = incidentLoss > 0
+    ? '🚨 Ризик спрацював:'
+    : c.mistake_tag
+      ? '⚠️ Прихований ризик:'
+      : isBad
+        ? '⚡ Компроміс рішення:'
+        : '✅ Вдале рішення:';
+   const tags = [];
+  if (c.fee_usdc > 0) tags.push(`<span class="tag">Комісія: -${c.fee_usdc.toFixed(2)} USDC</span>`);
+  if (effectiveCost > 0)  tags.push(`<span class="tag" style="color:#fb7185;">Витрати: -${effectiveCost.toFixed(2)} USDC</span>`);
+  if (c.reward_usdc > 0) tags.push(`<span class="tag" style="color:#34d399;">Бонус: +${c.reward_usdc.toFixed(2)} USDC</span>`);
+  if (c.reward_usdc < 0) tags.push(`<span class="tag" style="color:#fb7185;">${c.id === 'all_uah_cash' ? 'Курсова втрата' : 'Втрачений дохід'}: ${c.reward_usdc.toFixed(2)} USDC</span>`);
+  if (incidentLoss > 0) tags.push(`<span class="tag" style="color:#fb7185;">Інцидент: -${incidentLoss.toFixed(2)} USDC</span>`);
+  tags.push(`<span class="tag">Стійкість: ${(deltaRes >= 0 ? '+' : '') + deltaRes}</span>`);
+  tags.push(`<span class="tag">Приватність: ${(c.delta_privacy >= 0 ? '+' : '') + (c.delta_privacy || 0)}</span>`);
+ const hasMoreSubSteps = ev.steps && (
+  (pendingNextStep !== null && pendingNextStep !== 'end') ||
+  (pendingNextStep === null && subStepIndex < ev.steps.length - 1)
+);
+const nextBtnText = hasMoreSubSteps
+  ? `Перейти до кроку ${subStepIndex + 2} ➡️`
+  : (currentStep === events.length - 1 ? 'Завершити етап 🏁' : 'Наступний місяць ➡️');
+const feedbackClass = incidentLoss > 0
+    ? 'danger'
+    : c.mistake_tag
+      ? 'orange'
+      : isBad
+        ? 'warning'
+        : '';
+  document.getElementById('result-box').innerHTML = `
+<div class="feedback-box ${feedbackClass}">
+      <b>${heading}</b>
+${feedbackText}
+      <div class="meta-tags" style="margin-top:10px;">${tags.join('')}</div>
+    </div>
+    <button class="next-btn" onclick="nextStep()">${nextBtnText}</button>
+        `;
+};
+
+
+        window.nextStep = function() {
+      const ev = events[currentStep];
+if (ev.steps && pendingNextStep !== null) {
+  if (pendingNextStep === 'end') {
+    pendingNextStep = null;
+    subStepIndex = 0;
+    currentStep++;
+    if (events[currentStep]) state.month = events[currentStep].month;
+    renderGame();
+    return;
+  }
+  subStepIndex = pendingNextStep;
+  pendingNextStep = null;
+  renderGame();
+  return;
+}
+      if (ev.steps && subStepIndex < ev.steps.length - 1) {
+        subStepIndex++;
+        renderGame();
+        return;
+      }
+      subStepIndex = 0;
+      currentStep++;
+      if (currentStep >= events.length && state.stage === 1 && (state.reserve_borrowed_usdc || 0) > 0) {
+        const refunded = state.reserve_borrowed_usdc;
+        state.usdc_balance = Math.round((state.usdc_balance + refunded) * 100) / 100;
+        state.reserve_refunded_usdc = refunded;
+        state.reserve_borrowed_usdc = 0;
+        balanceHistory.push({ label: 'Повернення', val: Math.round(state.usdc_balance) });
+      }
+      if (events[currentStep]) state.month = events[currentStep].month;
+      renderGame();
+    };
+    renderGame();
+  </script>
+</body>
+</html>
+

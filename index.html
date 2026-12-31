@@ -768,17 +768,14 @@
         },
 {
 "id": "do_nothing_hope",
-"label": "Пропустити новину й нічого не перевіряти",
-"fee_usdc": 0.0,
-"cost_usdc": 0.0,
-"reward_usdc": 0.0,
-"conditional_penalty": {
-"if_gt": { "unlimited_approvals_count": 0 },
-"loss_usdc": 175.0,
-"delta_resilience": -18,
-"mistake_tag": "exploited_stale_approval"
-},
-"feedback": "Якщо висів старий безлімітний дозвіл із 3-го місяця, спрацювало списання на 175 USDC."
+  "label": "Пропустити новину й нічого не перевіряти",
+  "fee_usdc": 0.0,
+  "cost_usdc": 175.0,
+  "reward_usdc": 0.0,
+  "delta_resilience": -18,
+  "delta_privacy": 0,
+  "mistake_tag": "exploited_stale_approval",
+  "feedback": "Через старий дозвіл, про який ви забули, списано 175 USDC. Неперевірені дозволи залишаються відкритими."
 },
 {
 "id": "move_to_cold_vault",
